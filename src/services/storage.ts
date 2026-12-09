@@ -21,17 +21,21 @@ import type {
   WorkOrder,
 } from '../types/workshop';
 
-const KEYS = {
-  services: 'tallerpro_services_v1',
-  vehicles: 'tallerpro_vehicles_v1',
-  orders: 'tallerpro_orders_v1',
-  deliveredToday: 'tallerpro_delivered_today_v1',
-  inventory: 'tallerpro_inventory_v1',
-  completedOrders: 'tallerpro_completed_orders_v1',
-} as const;
+import { getCurrencySettings } from './currency';
 
 export const IS_MOCK_ENABLED =
   import.meta.env.DEV || import.meta.env.VITE_USE_MOCK_DATA === 'true';
+
+const STORAGE_PREFIX = IS_MOCK_ENABLED ? 'tallerpro_dev_usd_' : 'tallerpro_';
+
+const KEYS = {
+  services: `${STORAGE_PREFIX}services_v1`,
+  vehicles: `${STORAGE_PREFIX}vehicles_v1`,
+  orders: `${STORAGE_PREFIX}orders_v1`,
+  deliveredToday: `${STORAGE_PREFIX}delivered_today_v1`,
+  inventory: `${STORAGE_PREFIX}inventory_v1`,
+  completedOrders: `${STORAGE_PREFIX}completed_orders_v1`,
+} as const;
 
 const DEFAULT_SERVICES: ServiceItem[] = IS_MOCK_ENABLED ? INITIAL_SERVICES : [];
 const DEFAULT_VEHICLES: VehicleRecord[] = IS_MOCK_ENABLED ? INITIAL_VEHICLES : [];
@@ -73,7 +77,7 @@ function hydrateOrder(order: WorkOrder): WorkOrder {
           id: `t-${order.id}-1`,
           title: order.summary || 'Revisión general de recepción',
           durationMinutes: 45,
-          laborCost: 650,
+          laborCost: 25,
           completed: order.completedTasks > 0,
         },
       ];
@@ -534,7 +538,8 @@ export function completeAndCloseOrder(params: {
   const laborTotal = order.tasks.reduce((sum, t) => sum + t.laborCost, 0);
   const partsTotal = order.parts.reduce((sum, p) => sum + p.unitPrice * p.quantity, 0);
   const subtotal = laborTotal + partsTotal;
-  const ivaAmount = subtotal * 0.16;
+  const ivaRate = getCurrencySettings().ivaRate;
+  const ivaAmount = subtotal * ivaRate;
   const grandTotal = subtotal + ivaAmount;
   const billedHours = Number(
     (order.tasks.reduce((sum, t) => sum + t.durationMinutes, 0) / 60).toFixed(1)

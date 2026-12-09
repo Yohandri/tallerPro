@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { DualPrice } from '../components/DualPrice';
 import { OrderWorkflowBar } from '../components/OrderWorkflowBar';
 import { MECHANICS } from '../data/mockData';
 import {
@@ -39,7 +40,7 @@ export function WorkOrderPage() {
   const [showAddTask, setShowAddTask] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskMinutes, setNewTaskMinutes] = useState('30');
-  const [newTaskCost, setNewTaskCost] = useState('450');
+  const [newTaskCost, setNewTaskCost] = useState('25');
 
   // Inline inventory picker state
   const [showPartPicker, setShowPartPicker] = useState(false);
@@ -127,7 +128,7 @@ export function WorkOrderPage() {
 
     setNewTaskTitle('');
     setNewTaskMinutes('30');
-    setNewTaskCost('450');
+    setNewTaskCost('25');
     setShowAddTask(false);
   };
 
@@ -350,11 +351,11 @@ export function WorkOrderPage() {
                 <input
                   type="number"
                   min={0}
-                  step={50}
+                  step="0.5"
                   value={newTaskCost}
                   onChange={(e) => setNewTaskCost(e.target.value)}
-                  placeholder="MXN"
-                  aria-label="Costo de mano de obra en MXN"
+                  placeholder="USD $"
+                  aria-label="Costo de mano de obra en USD"
                   className="sm:col-span-2 min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-sm font-mono text-mono-md text-dark-on-surface tabular-nums focus:outline-none focus:border-dark-primary"
                 />
                 <button
@@ -391,7 +392,14 @@ export function WorkOrderPage() {
                       {task.title}
                     </span>
                     <span className="font-mono text-[13px] text-dark-on-surface-variant tabular-nums">
-                      Mano de obra: ${task.laborCost.toLocaleString('es-MX')} MXN
+                      Mano de obra:{' '}
+                      <DualPrice
+                        amountUsd={task.laborCost}
+                        layout="inline"
+                        showUsdSuffix
+                        usdClassName="font-mono text-[13px] text-dark-on-surface-variant tabular-nums"
+                        vesClassName="font-mono text-[12px] text-dark-outline tabular-nums"
+                      />
                     </span>
                   </div>
                 </label>
@@ -474,8 +482,14 @@ export function WorkOrderPage() {
                         </span>
                       </div>
                       <span className="font-mono text-[13px] text-dark-on-surface-variant tabular-nums">
-                        ${inv.unitPrice.toLocaleString('es-MX')} MXN / {inv.unitLabel} · Stock:{' '}
-                        {inv.stock}
+                        <DualPrice
+                          amountUsd={inv.unitPrice}
+                          layout="inline"
+                          showUsdSuffix
+                          usdClassName="font-mono text-[13px] text-dark-on-surface-variant tabular-nums"
+                          vesClassName="font-mono text-[12px] text-dark-outline tabular-nums"
+                        />{' '}
+                        / {inv.unitLabel} · Stock: {inv.stock}
                       </span>
                     </div>
 
@@ -521,8 +535,14 @@ export function WorkOrderPage() {
                         </span>
                       </div>
                       <span className="font-body text-body-md text-dark-on-surface-variant tabular-nums">
-                        Cantidad: {part.quantity} {part.unitLabel} · $
-                        {(part.unitPrice * part.quantity).toLocaleString('es-MX')} MXN
+                        Cantidad: {part.quantity} {part.unitLabel} ·{' '}
+                        <DualPrice
+                          amountUsd={part.unitPrice * part.quantity}
+                          layout="inline"
+                          showUsdSuffix
+                          usdClassName="font-mono text-body-md text-dark-on-surface tabular-nums"
+                          vesClassName="font-mono text-[12px] text-dark-on-surface-variant tabular-nums"
+                        />
                       </span>
                     </div>
 
@@ -569,9 +589,12 @@ export function WorkOrderPage() {
             <span className="font-body text-body-md text-dark-on-surface-variant">
               Subtotal estimado (mano de obra + repuestos)
             </span>
-            <span className="font-mono text-mono-lg text-dark-on-surface tabular-nums">
-              ${combinedSubtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-            </span>
+            <DualPrice
+              amountUsd={combinedSubtotal}
+              align="right"
+              showUsdSuffix
+              usdClassName="font-mono text-mono-lg text-dark-on-surface tabular-nums"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">

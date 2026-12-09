@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { DualPrice } from '../components/DualPrice';
 import { OrderWorkflowBar } from '../components/OrderWorkflowBar';
 import { SignaturePad } from '../components/SignaturePad';
 import type { SignaturePadHandle } from '../components/SignaturePad';
+import { formatDualText, formatUSD, useCurrencySettings } from '../services/currency';
 import {
   authorizeWorkOrder,
   getVehicleById,
@@ -10,18 +12,10 @@ import {
 } from '../services/storage';
 import type { WorkOrder } from '../types/workshop';
 
-const IVA_RATE = 0.16;
-
-function formatCurrency(amount: number): string {
-  return `$${amount.toLocaleString('es-MX', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
 export function QuoteApprovalPage() {
   const { ordenId = '' } = useParams();
   const signatureRef = useRef<SignaturePadHandle | null>(null);
+  const currency = useCurrencySettings();
 
   const [order, setOrder] = useState<WorkOrder | undefined>(() => getWorkOrderById(ordenId));
   const [hasSignature, setHasSignature] = useState<boolean>(() =>
@@ -63,8 +57,9 @@ export function QuoteApprovalPage() {
     0
   );
   const subtotal = laborSubtotal + partsSubtotal;
-  const ivaAmount = subtotal * IVA_RATE;
+  const ivaAmount = subtotal * currency.ivaRate;
   const grandTotal = subtotal + ivaAmount;
+  const ivaPercentLabel = Math.round(currency.ivaRate * 100);
 
   const progressPct = Math.round(
     (order.completedTasks / Math.max(1, order.totalTasks)) * 100
@@ -106,11 +101,11 @@ export function QuoteApprovalPage() {
       `TallerPro — Cotización #${order.orderNumber}`,
       `Vehículo: ${order.vehicleTitle} (${order.plate})`,
       `Cliente: ${order.ownerName}`,
-      `Mano de obra: ${formatCurrency(laborSubtotal)} MXN`,
-      `Repuestos: ${formatCurrency(partsSubtotal)} MXN`,
-      `Subtotal: ${formatCurrency(subtotal)} MXN`,
-      `IVA (16%): ${formatCurrency(ivaAmount)} MXN`,
-      `Total General: ${formatCurrency(grandTotal)} MXN`,
+      `Mano de obra: ${formatDualText(laborSubtotal, currency)}`,
+      `Repuestos: ${formatDualText(partsSubtotal, currency)}`,
+      `Subtotal: ${formatDualText(subtotal, currency)}`,
+      `IVA (${ivaPercentLabel}%): ${formatDualText(ivaAmount, currency)}`,
+      `Total General: ${formatDualText(grandTotal, currency)}`,
     ].join('\n');
 
     try {
@@ -278,9 +273,11 @@ export function QuoteApprovalPage() {
                 </span>
                 <h3 className="font-title text-title-lg text-dark-on-surface">Mano de obra</h3>
               </div>
-              <span className="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0">
-                {formatCurrency(laborSubtotal)}
-              </span>
+              <DualPrice
+                amountUsd={laborSubtotal}
+                align="right"
+                usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0"
+              />
             </div>
 
             {order.tasks.length === 0 ? (
@@ -300,12 +297,14 @@ export function QuoteApprovalPage() {
                       </span>
                       <span className="font-body text-body-md text-dark-on-surface-variant tabular-nums">
                         Cant: 1 serv. · Est: {task.durationMinutes} min · Unitario:{' '}
-                        {formatCurrency(task.laborCost)}
+                        {formatUSD(task.laborCost)}
                       </span>
                     </div>
-                    <span className="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0">
-                      {formatCurrency(task.laborCost)}
-                    </span>
+                    <DualPrice
+                      amountUsd={task.laborCost}
+                      align="right"
+                      usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0"
+                    />
                   </div>
                 ))}
               </div>
@@ -323,9 +322,11 @@ export function QuoteApprovalPage() {
                   Repuestos / Materiales
                 </h3>
               </div>
-              <span className="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0">
-                {formatCurrency(partsSubtotal)}
-              </span>
+              <DualPrice
+                amountUsd={partsSubtotal}
+                align="right"
+                usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0"
+              />
             </div>
 
             {order.parts.length === 0 ? (
@@ -345,12 +346,14 @@ export function QuoteApprovalPage() {
                       </span>
                       <span className="font-body text-body-md text-dark-on-surface-variant tabular-nums">
                         Cant: {part.quantity} {part.unitLabel} · Unitario:{' '}
-                        {formatCurrency(part.unitPrice)}
+                        {formatUSD(part.unitPrice)}
                       </span>
                     </div>
-                    <span className="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0">
-                      {formatCurrency(part.unitPrice * part.quantity)}
-                    </span>
+                    <DualPrice
+                      amountUsd={part.unitPrice * part.quantity}
+                      align="right"
+                      usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums shrink-0"
+                    />
                   </div>
                 ))}
               </div>
@@ -361,25 +364,35 @@ export function QuoteApprovalPage() {
           <div className="rounded-lg bg-dark-surface-container-high border border-dark-primary p-gutter-lg flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between gap-gutter-md">
               <span className="font-body text-body-lg text-dark-on-surface-variant">Subtotal</span>
-              <span className="font-mono text-mono-md text-dark-on-surface tabular-nums">
-                {formatCurrency(subtotal)} MXN
-              </span>
+              <DualPrice
+                amountUsd={subtotal}
+                align="right"
+                showUsdSuffix
+                usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums"
+              />
             </div>
             <div className="flex items-center justify-between gap-gutter-md pb-gutter-sm border-b border-dark-outline-variant">
               <span className="font-body text-body-lg text-dark-on-surface-variant">
-                Impuestos (IVA 16%)
+                Impuestos (IVA {ivaPercentLabel}%)
               </span>
-              <span className="font-mono text-mono-md text-dark-on-surface tabular-nums">
-                {formatCurrency(ivaAmount)} MXN
-              </span>
+              <DualPrice
+                amountUsd={ivaAmount}
+                align="right"
+                showUsdSuffix
+                usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums"
+              />
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-gutter-md pt-gutter-xs">
               <span className="font-headline text-headline-md text-dark-on-surface">
                 Total General
               </span>
-              <span className="font-display text-display-md-mobile md:text-display-md text-accent tabular-nums">
-                {formatCurrency(grandTotal)} MXN
-              </span>
+              <DualPrice
+                amountUsd={grandTotal}
+                align="right"
+                showUsdSuffix
+                usdClassName="font-display text-display-md-mobile md:text-display-md text-accent tabular-nums"
+                vesClassName="font-mono text-mono-md text-dark-on-surface-variant tabular-nums"
+              />
             </div>
           </div>
         </section>

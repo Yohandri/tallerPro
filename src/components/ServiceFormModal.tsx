@@ -37,7 +37,7 @@ export function ServiceFormModal({
   const [durationMinutes, setDurationMinutes] = useState(
     String(initialService?.durationMinutes ?? 45)
   );
-  const [price, setPrice] = useState(String(initialService?.price ?? 950));
+  const [price, setPrice] = useState(String(initialService?.price ?? 40));
   const [icon, setIcon] = useState(initialService?.icon ?? 'build');
   const [active, setActive] = useState(initialService?.active ?? true);
 
@@ -130,13 +130,13 @@ export function ServiceFormModal({
 
             <div className="flex flex-col gap-gutter-xs sm:col-span-2">
               <label htmlFor="srv-price" className="font-label text-label-md text-dark-on-surface">
-                Precio base (MXN)
+                Precio base (USD $)
               </label>
               <input
                 id="srv-price"
                 type="number"
                 min={0}
-                step={50}
+                step="0.5"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-mono text-mono-md text-dark-on-surface tabular-nums focus:outline-none focus:border-dark-primary"

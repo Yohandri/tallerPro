@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { DualPrice } from '../components/DualPrice';
 import { MECHANICS } from '../data/mockData';
+import {
+  formatDualText,
+  formatUSD,
+  hasActiveVesRate,
+  useCurrencySettings,
+} from '../services/currency';
 import { getCompletedOrders } from '../services/storage';
 import type { CompletedOrderRecord } from '../types/workshop';
 
@@ -43,13 +50,11 @@ function isInRange(isoDate: string, range: DateRange): boolean {
   return diffDays <= 31;
 }
 
-function formatMXN(value: number): string {
-  return `$${Math.round(value).toLocaleString('es-MX')} MXN`;
-}
-
 export function ReportsPage() {
   const [range, setRange] = useState<DateRange>('mes');
   const [completedOrders] = useState<CompletedOrderRecord[]>(() => getCompletedOrders());
+  const currency = useCurrencySettings();
+  const showVes = hasActiveVesRate(currency) && currency.exchangeRate !== null;
 
   const filtered = useMemo(
     () => completedOrders.filter((o) => isInRange(o.completedAt, range)),
@@ -152,15 +157,16 @@ export function ReportsPage() {
       'Vehiculo',
       'Cliente',
       'Mecanico',
-      'ManoDeObra',
-      'Repuestos',
-      'IVA',
-      'Total',
+      'ManoDeObra_USD',
+      'Repuestos_USD',
+      'IVA_USD',
+      'Total_USD',
+      ...(showVes ? ['Total_Bs'] : []),
       'MetodoPago',
     ];
     const rows = filtered.map((o) => [
       o.orderNumber,
-      new Date(o.completedAt).toLocaleDateString('es-MX'),
+      new Date(o.completedAt).toLocaleDateString('es-VE'),
       o.plate,
       `"${o.vehicleTitle}"`,
       `"${o.ownerName}"`,
@@ -169,6 +175,9 @@ export function ReportsPage() {
       o.partsTotal.toFixed(2),
       o.ivaAmount.toFixed(2),
       o.grandTotal.toFixed(2),
+      ...(showVes && currency.exchangeRate
+        ? [(o.grandTotal * currency.exchangeRate).toFixed(2)]
+        : []),
       `"${o.paymentMethod}"`,
     ]);
 
@@ -259,9 +268,12 @@ export function ReportsPage() {
               </span>
               <span className="font-label text-label-sm text-success tabular-nums">IVA incl.</span>
             </div>
-            <span className="font-headline text-headline-lg text-dark-on-surface tabular-nums">
-              {formatMXN(metrics.totalRevenue)}
-            </span>
+            <DualPrice
+              amountUsd={metrics.totalRevenue}
+              showUsdSuffix
+              usdClassName="font-headline text-headline-lg text-dark-on-surface tabular-nums"
+              vesClassName="font-mono text-[13px] text-dark-on-surface-variant tabular-nums"
+            />
             <span className="font-body text-body-md text-dark-on-surface-variant">
               Facturación acumulada del período
             </span>
@@ -278,9 +290,12 @@ export function ReportsPage() {
                   : '0%'}
               </span>
             </div>
-            <span className="font-headline text-headline-lg text-accent tabular-nums">
-              {formatMXN(metrics.netProfit)}
-            </span>
+            <DualPrice
+              amountUsd={metrics.netProfit}
+              showUsdSuffix
+              usdClassName="font-headline text-headline-lg text-accent tabular-nums"
+              vesClassName="font-mono text-[13px] text-dark-on-surface-variant tabular-nums"
+            />
             <span className="font-body text-body-md text-dark-on-surface-variant tabular-nums">
               Mano de obra {metrics.laborShare}% · Repuestos {metrics.partsShare}%
             </span>
@@ -295,9 +310,12 @@ export function ReportsPage() {
                 Por orden
               </span>
             </div>
-            <span className="font-headline text-headline-lg text-dark-on-surface tabular-nums">
-              {formatMXN(metrics.avgTicket)}
-            </span>
+            <DualPrice
+              amountUsd={metrics.avgTicket}
+              showUsdSuffix
+              usdClassName="font-headline text-headline-lg text-dark-on-surface tabular-nums"
+              vesClassName="font-mono text-[13px] text-dark-on-surface-variant tabular-nums"
+            />
             <span className="font-body text-body-md text-dark-on-surface-variant">
               Promedio por vehículo entregado
             </span>
@@ -332,8 +350,8 @@ export function ReportsPage() {
                   Mano de Obra vs. Repuestos
                 </h2>
                 <span className="font-body text-body-md text-dark-on-surface-variant tabular-nums">
-                  Mano de obra: {formatMXN(metrics.totalLabor)} · Repuestos:{' '}
-                  {formatMXN(metrics.totalParts)}
+                  Mano de obra: {formatUSD(metrics.totalLabor)} USD · Repuestos:{' '}
+                  {formatUSD(metrics.totalParts)} USD
                 </span>
               </div>
               <div className="flex items-center gap-gutter-md shrink-0">
@@ -371,12 +389,12 @@ export function ReportsPage() {
                       <div
                         className="w-3 sm:w-5 rounded-t bg-dark-primary transition-all duration-surface-enter"
                         style={{ height: `${laborPct}%` }}
-                        title={`${day.label} · Mano de obra: ${formatMXN(day.labor)}`}
+                        title={`${day.label} · Mano de obra: ${formatDualText(day.labor, currency)}`}
                       />
                       <div
                         className="w-3 sm:w-5 rounded-t bg-dark-on-surface-variant transition-all duration-surface-enter"
                         style={{ height: `${partsPct}%` }}
-                        title={`${day.label} · Repuestos: ${formatMXN(day.parts)}`}
+                        title={`${day.label} · Repuestos: ${formatDualText(day.parts, currency)}`}
                       />
                     </div>
                     <span className="font-label text-label-sm text-dark-on-surface-variant">
@@ -525,8 +543,13 @@ export function ReportsPage() {
                         {mech.efficiency > 0 ? `${mech.efficiency}%` : '—'}
                       </span>
                     </td>
-                    <td className="px-gutter-lg py-gutter-md font-mono text-mono-md text-dark-on-surface tabular-nums text-right">
-                      {formatMXN(mech.revenue)}
+                    <td className="px-gutter-lg py-gutter-md text-right">
+                      <DualPrice
+                        amountUsd={mech.revenue}
+                        align="right"
+                        showUsdSuffix
+                        usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums"
+                      />
                     </td>
                   </tr>
                 ))}

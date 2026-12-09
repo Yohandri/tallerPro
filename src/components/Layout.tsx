@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { hasActiveVesRate, useCurrencySettings } from '../services/currency';
 import type { LocalUser } from '../types/auth';
 import { BrandLogo } from './BrandLogo';
 
@@ -47,10 +48,18 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
     shortLabel: 'Reportes',
     icon: 'bar_chart',
   },
+  {
+    to: '/configuracion',
+    label: 'Configuración y Tasa',
+    shortLabel: 'Tasa',
+    icon: 'currency_exchange',
+  },
 ];
 
 export function Layout({ currentUser, onLogout }: LayoutProps) {
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
+  const currency = useCurrencySettings();
+  const hasRate = hasActiveVesRate(currency) && currency.exchangeRate !== null;
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -120,8 +129,28 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
           ))}
         </nav>
 
-        {/* Footer status + Chief profile */}
-        <div className="p-gutter-md border-t border-dark-outline-variant flex flex-col gap-gutter-md">
+        {/* Footer status + Rate shortcut + Chief profile */}
+        <div className="p-gutter-md border-t border-dark-outline-variant flex flex-col gap-gutter-sm">
+          <NavLink
+            to="/configuracion"
+            className="inline-flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant hover:border-dark-primary transition-colors"
+          >
+            <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-dark-on-surface-variant">
+              <span className="material-symbols-outlined text-[16px] text-accent" aria-hidden="true">
+                currency_exchange
+              </span>
+              <span>Tasa BCV</span>
+            </span>
+            <span className="font-mono text-label-sm text-dark-on-surface tabular-nums">
+              {hasRate && currency.exchangeRate
+                ? `Bs. ${currency.exchangeRate.toLocaleString('es-VE', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}`
+                : 'Solo USD'}
+            </span>
+          </NavLink>
+
           <div
             role="status"
             aria-live="polite"
@@ -218,7 +247,7 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
         aria-label="Navegación móvil"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant"
       >
-        <div className="grid grid-cols-5 h-16">
+        <div className="grid grid-cols-6 h-16">
           {PRIMARY_NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}

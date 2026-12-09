@@ -29,7 +29,7 @@ export function InventoryFormModal({
     initialPart?.category ?? 'Filtros'
   );
   const [unitLabel, setUnitLabel] = useState(initialPart?.unitLabel ?? 'pieza');
-  const [unitPrice, setUnitPrice] = useState(String(initialPart?.unitPrice ?? 450));
+  const [unitPrice, setUnitPrice] = useState(String(initialPart?.unitPrice ?? 25));
   const [stock, setStock] = useState(String(initialPart?.stock ?? 6));
   const [minStock, setMinStock] = useState(String(initialPart?.minStock ?? 4));
 
@@ -172,13 +172,13 @@ export function InventoryFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">
               <label htmlFor="inv-price" className="font-label text-label-md text-dark-on-surface">
-                Precio (MXN)
+                Precio (USD $)
               </label>
               <input
                 id="inv-price"
                 type="number"
                 min={0}
-                step={10}
+                step="0.5"
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(e.target.value)}
                 className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-mono text-mono-md text-dark-on-surface tabular-nums focus:outline-none focus:border-dark-primary"

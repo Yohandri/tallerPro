@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { DualPrice } from '../components/DualPrice';
 import { ServiceFormModal } from '../components/ServiceFormModal';
 import { getServices, toggleServiceActive, upsertService } from '../services/storage';
 import type { ServiceCategory, ServiceItem } from '../types/workshop';
@@ -183,13 +184,14 @@ export function ServicesCatalogPage() {
                       <span className="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
                         {srv.durationMinutes} min
                       </span>
-                      <span
-                        className={`font-mono text-mono-md tabular-nums ${
+                      <DualPrice
+                        amountUsd={srv.price}
+                        layout="inline"
+                        showUsdSuffix
+                        usdClassName={`font-mono text-mono-md tabular-nums ${
                           srv.active ? 'text-dark-on-surface' : 'text-dark-on-surface-variant'
                         }`}
-                      >
-                        ${srv.price.toLocaleString('es-MX')} MXN
-                      </span>
+                      />
                     </div>
                   </div>
                 </div>

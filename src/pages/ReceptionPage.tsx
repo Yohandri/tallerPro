@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { DualPrice } from '../components/DualPrice';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { QuickRegisterModal } from '../components/QuickRegisterModal';
 import { VehicleQrModal } from '../components/VehicleQrModal';
@@ -512,9 +513,12 @@ export function ReceptionPage() {
                           </p>
                         </div>
                         <div className="flex sm:flex-col items-center sm:items-end justify-between gap-gutter-xs shrink-0">
-                          <span className="font-mono text-mono-md text-dark-on-surface tabular-nums">
-                            ${entry.totalCost.toLocaleString('es-MX')} MXN
-                          </span>
+                          <DualPrice
+                            amountUsd={entry.totalCost}
+                            align="right"
+                            showUsdSuffix
+                            usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums"
+                          />
                           <span className="font-mono text-[13px] text-dark-on-surface-variant tabular-nums">
                             {entry.mileage.toLocaleString('es-MX')} km
                           </span>
@@ -586,7 +590,13 @@ export function ReceptionPage() {
                                 {srv.name}
                               </span>
                               <span className="font-mono text-[13px] text-dark-on-surface-variant tabular-nums">
-                                ${srv.price.toLocaleString('es-MX')} · {srv.durationMinutes} min
+                                <DualPrice
+                                  amountUsd={srv.price}
+                                  layout="inline"
+                                  usdClassName="font-mono text-[13px] text-dark-on-surface-variant tabular-nums"
+                                  vesClassName="font-mono text-[12px] text-dark-outline tabular-nums"
+                                />{' '}
+                                · {srv.durationMinutes} min
                               </span>
                             </div>
                           </div>
@@ -644,9 +654,11 @@ export function ReceptionPage() {
                     <span className="font-label text-label-sm text-dark-on-surface-variant">
                       Estimado inicial ({selectedServiceIds.length} servicios)
                     </span>
-                    <span className="font-mono text-mono-lg text-dark-on-surface tabular-nums">
-                      ${selectedServicesTotal.toLocaleString('es-MX')} MXN
-                    </span>
+                    <DualPrice
+                      amountUsd={selectedServicesTotal}
+                      showUsdSuffix
+                      usdClassName="font-mono text-mono-lg text-dark-on-surface tabular-nums"
+                    />
                   </div>
 
                   <button

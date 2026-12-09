@@ -1,0 +1,305 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  formatUSD,
+  formatVES,
+  getCurrencySettings,
+  saveCurrencySettings,
+} from '../services/currency';
+
+const PREVIEW_AMOUNTS = [25, 50, 100];
+
+export function SettingsPage() {
+  const initial = getCurrencySettings();
+  const [rateInput, setRateInput] = useState<string>(
+    initial.exchangeRate ? String(initial.exchangeRate) : ''
+  );
+  const [showVes, setShowVes] = useState<boolean>(initial.showVes);
+  const [ivaPercent, setIvaPercent] = useState<string>(String(Math.round(initial.ivaRate * 100)));
+  const [updatedAt, setUpdatedAt] = useState<string | null>(initial.updatedAt);
+  const [savedBanner, setSavedBanner] = useState('');
+
+  const parsedRate = (() => {
+    const normalized = rateInput.replace(',', '.').trim();
+    if (!normalized) return null;
+    const num = Number(normalized);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  })();
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    const ivaNum = Math.max(0, Math.min(100, Number(ivaPercent) || 0));
+    const saved = saveCurrencySettings({
+      exchangeRate: parsedRate,
+      showVes,
+      ivaRate: ivaNum / 100,
+    });
+    setUpdatedAt(saved.updatedAt);
+    setSavedBanner(
+      saved.exchangeRate
+        ? `Tasa oficial guardada: Bs. ${saved.exchangeRate.toLocaleString('es-VE', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 4,
+          })} / USD.`
+        : 'Configuración guardada en modo solo USD (sin mostrar Bolívares).'
+    );
+  };
+
+  const handleClearRate = () => {
+    const ivaNum = Math.max(0, Math.min(100, Number(ivaPercent) || 0));
+    setRateInput('');
+    const saved = saveCurrencySettings({
+      exchangeRate: null,
+      showVes,
+      ivaRate: ivaNum / 100,
+    });
+    setUpdatedAt(saved.updatedAt);
+    setSavedBanner('Tasa eliminada. La aplicación mostrará únicamente precios en USD.');
+  };
+
+  const formattedUpdatedAt = updatedAt
+    ? new Intl.DateTimeFormat('es-VE', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(updatedAt))
+    : null;
+
+  return (
+    <div className="min-h-full flex flex-col bg-dark-surface">
+      {/* Contextual Header */}
+      <header className="sticky top-0 z-10 bg-dark-surface-container-low border-b border-dark-outline-variant">
+        <div className="max-w-3xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm">
+            <Link
+              to="/dashboard"
+              aria-label="Volver al panel de control"
+              className="inline-flex items-center justify-center w-12 h-12 rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface hover:border-dark-primary transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">
+                arrow_back
+              </span>
+            </Link>
+            <div className="flex flex-col">
+              <h1 className="font-title text-title-lg text-dark-on-surface leading-none">
+                Configuración del Sistema
+              </h1>
+              <span className="font-label text-label-sm text-dark-on-surface-variant mt-1">
+                Moneda principal USD, tasa oficial en Bolívares e IVA
+              </span>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono text-label-sm tabular-nums shrink-0 ${
+              parsedRate && showVes
+                ? 'bg-success/15 text-success'
+                : 'bg-dark-surface-container-high text-dark-on-surface-variant border border-dark-outline-variant'
+            }`}
+          >
+            {parsedRate && showVes ? `1$ = Bs. ${parsedRate}` : 'Solo USD'}
+          </span>
+        </div>
+      </header>
+
+      {/* Main Settings Form */}
+      <main className="flex-1 w-full max-w-3xl mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+        {savedBanner && (
+          <div
+            role="status"
+            className="rounded-md bg-success/15 border border-success p-gutter-md flex items-center gap-gutter-sm"
+          >
+            <span className="material-symbols-outlined text-success shrink-0" aria-hidden="true">
+              check_circle
+            </span>
+            <span className="font-label text-label-md text-dark-on-surface">{savedBanner}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSave} className="flex flex-col gap-gutter-lg">
+          {/* Exchange Rate Card */}
+          <section className="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-sm">
+                <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                  currency_exchange
+                </span>
+                <h2 className="font-headline text-headline-md text-dark-on-surface">
+                  Tasa de cambio oficial (BCV)
+                </h2>
+              </div>
+              {formattedUpdatedAt && (
+                <span className="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+                  Actualizada: {formattedUpdatedAt}
+                </span>
+              )}
+            </div>
+
+            <p className="font-body text-body-md text-dark-on-surface-variant">
+              Todos los precios base del taller se gestionan en{' '}
+              <strong className="text-dark-on-surface">Dólares Americanos (USD)</strong>. Al
+              ingresar la tasa oficial del día en Bolívares, el sistema calculará y mostrará
+              automáticamente el equivalente en <strong className="text-dark-on-surface">Bs.</strong>{' '}
+              en presupuestos, servicios, inventario, cobros y reportes.
+            </p>
+
+            <div className="flex flex-col gap-gutter-xs">
+              <label
+                htmlFor="exchange-rate-input"
+                className="font-label text-label-md text-dark-on-surface"
+              >
+                Tasa del día (Bolívares por $1.00 USD)
+              </label>
+              <div className="flex flex-col sm:flex-row items-stretch gap-gutter-sm">
+                <div className="flex-1 flex items-center gap-gutter-sm min-h-14 px-gutter-md rounded-md bg-dark-surface-container-low border-2 border-dark-outline-variant focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-dark-primary/30 transition-colors">
+                  <span className="font-mono text-mono-md text-accent shrink-0">Bs.</span>
+                  <input
+                    id="exchange-rate-input"
+                    type="text"
+                    inputMode="decimal"
+                    value={rateInput}
+                    onChange={(e) => {
+                      setRateInput(e.target.value);
+                      setSavedBanner('');
+                    }}
+                    placeholder="Ej. 54.25 (vacío = ocultar Bs.)"
+                    className="w-full bg-transparent border-none font-mono text-mono-lg text-dark-on-surface placeholder:text-dark-outline tabular-nums focus:outline-none p-0"
+                  />
+                  <span className="font-label text-label-sm text-dark-on-surface-variant shrink-0">
+                    / $1 USD
+                  </span>
+                </div>
+
+                {rateInput && (
+                  <button
+                    type="button"
+                    onClick={handleClearRate}
+                    className="inline-flex items-center justify-center gap-gutter-xs min-h-14 px-gutter-md rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error font-label text-label-md transition-colors shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      delete_outline
+                    </span>
+                    <span>Quitar tasa</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Toggle to show/hide Bs. */}
+            <div className="flex items-center justify-between gap-gutter-md rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md">
+              <div className="flex flex-col">
+                <span className="font-label text-label-md text-dark-on-surface">
+                  Mostrar montos en Bolívares en paralelo
+                </span>
+                <span className="font-body text-body-md text-dark-on-surface-variant">
+                  Solo se muestran cuando existe una tasa mayor a 0 configurada.
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showVes}
+                onClick={() => {
+                  setShowVes((v) => !v);
+                  setSavedBanner('');
+                }}
+                className={`relative inline-flex items-center w-16 h-9 rounded-full p-1 transition-colors duration-state-change cursor-pointer shrink-0 ${
+                  showVes
+                    ? 'bg-dark-primary'
+                    : 'bg-dark-surface-container-highest border border-dark-outline-variant'
+                }`}
+              >
+                <span
+                  className={`w-7 h-7 rounded-full transition-transform duration-state-change ${
+                    showVes
+                      ? 'bg-dark-on-surface translate-x-7'
+                      : 'bg-dark-on-surface-variant translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Live Conversion Preview */}
+            {parsedRate && showVes ? (
+              <div className="rounded-md bg-dark-surface-container-high border border-dark-primary/60 p-gutter-md flex flex-col gap-gutter-sm">
+                <span className="font-label text-label-sm text-accent">
+                  Vista previa de conversión en vivo
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+                  {PREVIEW_AMOUNTS.map((usd) => (
+                    <div
+                      key={usd}
+                      className="rounded bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-gutter-sm flex flex-col"
+                    >
+                      <span className="font-mono text-mono-md text-dark-on-surface tabular-nums">
+                        {formatUSD(usd)} USD
+                      </span>
+                      <span className="font-mono text-[13px] text-dark-on-surface-variant tabular-nums">
+                        {formatVES(usd, parsedRate)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-md bg-dark-surface-container-low border border-dashed border-dark-outline-variant p-gutter-md font-body text-body-md text-dark-on-surface-variant">
+                Sin tasa activa: la aplicación mostrará únicamente montos en{' '}
+                <strong className="text-dark-on-surface">USD ($)</strong> hasta que ingreses una
+                tasa oficial.
+              </div>
+            )}
+          </section>
+
+          {/* Tax / IVA Card */}
+          <section className="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                percent
+              </span>
+              <h2 className="font-headline text-headline-md text-dark-on-surface">
+                Impuestos (IVA)
+              </h2>
+            </div>
+
+            <div className="flex flex-col gap-gutter-xs max-w-xs">
+              <label
+                htmlFor="iva-percent-input"
+                className="font-label text-label-md text-dark-on-surface"
+              >
+                Porcentaje de IVA aplicado en presupuestos
+              </label>
+              <div className="flex items-center gap-gutter-sm min-h-12 px-gutter-md rounded-md bg-dark-surface-container-low border border-dark-outline-variant focus-within:border-dark-primary">
+                <input
+                  id="iva-percent-input"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={ivaPercent}
+                  onChange={(e) => {
+                    setIvaPercent(e.target.value);
+                    setSavedBanner('');
+                  }}
+                  className="w-full bg-transparent border-none font-mono text-mono-lg text-dark-on-surface tabular-nums focus:outline-none p-0"
+                />
+                <span className="font-label text-label-md text-dark-on-surface-variant">%</span>
+              </div>
+            </div>
+          </section>
+
+          <button
+            type="submit"
+            className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-lg rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-accent/90 active:scale-[0.99] transition-colors duration-state-change"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">
+              save
+            </span>
+            <span>Guardar configuración de moneda</span>
+          </button>
+        </form>
+      </main>
+    </div>
+  );
+}

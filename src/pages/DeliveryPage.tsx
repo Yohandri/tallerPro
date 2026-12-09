@@ -1,8 +1,16 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { DualPrice } from '../components/DualPrice';
 import { OrderWorkflowBar } from '../components/OrderWorkflowBar';
 import { SignaturePad } from '../components/SignaturePad';
 import type { SignaturePadHandle } from '../components/SignaturePad';
+import {
+  formatDualText,
+  formatUSD,
+  formatVES,
+  hasActiveVesRate,
+  useCurrencySettings,
+} from '../services/currency';
 import { IS_MOCK_ENABLED, completeAndCloseOrder, getWorkOrderById } from '../services/storage';
 import type { CompletedOrderRecord, PaymentMethod } from '../types/workshop';
 
@@ -20,16 +28,10 @@ const PAYMENT_METHODS: Array<{ method: PaymentMethod; icon: string }> = [
   { method: 'Mixto', icon: 'splitscreen' },
 ];
 
-function formatMoney(value: number): string {
-  return `$${value.toLocaleString('es-MX', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
 export function DeliveryPage() {
   const { ordenId = '' } = useParams();
   const signatureRef = useRef<SignaturePadHandle | null>(null);
+  const currency = useCurrencySettings();
 
   const [order] = useState(() => getWorkOrderById(ordenId));
   const [qaChecked, setQaChecked] = useState<Record<string, boolean>>({
@@ -90,9 +92,12 @@ export function DeliveryPage() {
           <div className="w-full max-w-md rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs text-left">
             <div className="flex justify-between font-body text-body-md">
               <span className="text-dark-on-surface-variant">Total cobrado</span>
-              <span className="font-mono text-dark-on-surface tabular-nums">
-                {formatMoney(closedRecord.grandTotal)} MXN
-              </span>
+              <DualPrice
+                amountUsd={closedRecord.grandTotal}
+                align="right"
+                showUsdSuffix
+                usdClassName="font-mono text-dark-on-surface tabular-nums"
+              />
             </div>
             <div className="flex justify-between font-body text-body-md">
               <span className="text-dark-on-surface-variant">Método de pago</span>
@@ -141,10 +146,11 @@ export function DeliveryPage() {
   const laborTotal = activeOrder.tasks.reduce((sum, t) => sum + t.laborCost, 0);
   const partsTotal = activeOrder.parts.reduce((sum, p) => sum + p.unitPrice * p.quantity, 0);
   const subtotal = laborTotal + partsTotal;
-  const ivaAmount = subtotal * 0.16;
+  const ivaAmount = subtotal * currency.ivaRate;
   const grandTotal = subtotal + ivaAmount;
   const deposit = Math.max(0, Number(depositStr) || 0);
   const pendingBalance = Math.max(0, grandTotal - deposit);
+  const showVes = hasActiveVesRate(currency) && currency.exchangeRate !== null;
 
   const qaCount = Object.values(qaChecked).filter(Boolean).length;
   const progressPct = Math.round(
@@ -160,9 +166,9 @@ export function DeliveryPage() {
       `TallerPro — Recibo y Garantía #${activeOrder.orderNumber}`,
       `Vehículo: ${activeOrder.vehicleTitle} (${activeOrder.plate})`,
       `Cliente: ${activeOrder.ownerName}`,
-      `Total: ${formatMoney(grandTotal)} MXN`,
-      `Anticipo: -${formatMoney(deposit)} MXN`,
-      `Saldo a pagar: ${formatMoney(pendingBalance)} MXN`,
+      `Total: ${formatDualText(grandTotal, currency)}`,
+      `Anticipo: -${formatDualText(deposit, currency)}`,
+      `Saldo a pagar: ${formatDualText(pendingBalance, currency)}`,
       `Método: ${paymentMethod}${paymentRef ? ` (${paymentRef})` : ''}`,
     ].join('\n');
 
@@ -221,7 +227,7 @@ export function DeliveryPage() {
           </div>
 
           <span className="font-mono text-mono-md px-gutter-sm py-gutter-xs rounded-sm bg-dark-surface-container-highest text-accent border border-dark-primary tabular-nums shrink-0">
-            {formatMoney(pendingBalance)}
+            {formatUSD(pendingBalance)} USD
           </span>
         </div>
       </header>
@@ -296,9 +302,12 @@ export function DeliveryPage() {
               <span className="font-body text-body-lg text-dark-on-surface-variant">
                 Total autorizado (#{activeOrder.orderNumber}, IVA incl.)
               </span>
-              <span className="font-mono text-mono-md text-dark-on-surface tabular-nums">
-                {formatMoney(grandTotal)} MXN
-              </span>
+              <DualPrice
+                amountUsd={grandTotal}
+                align="right"
+                showUsdSuffix
+                usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums"
+              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-dark-outline-variant">
@@ -306,7 +315,7 @@ export function DeliveryPage() {
                 htmlFor="deposit-input"
                 className="font-body text-body-lg text-dark-on-surface-variant"
               >
-                Anticipo / abono previo (MXN)
+                Anticipo / abono previo (USD)
               </label>
               <div className="flex items-center gap-gutter-xs w-40 min-h-11 px-gutter-sm rounded bg-dark-surface-container-low border border-dark-outline-variant focus-within:border-dark-primary">
                 <span className="font-mono text-mono-md text-success">-$</span>
@@ -315,6 +324,7 @@ export function DeliveryPage() {
                   type="number"
                   min={0}
                   max={grandTotal}
+                  step="0.5"
                   value={depositStr}
                   onChange={(e) => setDepositStr(e.target.value)}
                   className="w-full bg-transparent border-none font-mono text-mono-md text-success tabular-nums focus:outline-none p-0 text-right"
@@ -326,9 +336,13 @@ export function DeliveryPage() {
               <span className="font-headline text-headline-md text-dark-on-surface">
                 Saldo Pendiente a Pagar
               </span>
-              <span className="font-display text-display-md-mobile md:text-display-md text-accent tabular-nums">
-                {formatMoney(pendingBalance)} MXN
-              </span>
+              <DualPrice
+                amountUsd={pendingBalance}
+                align="right"
+                showUsdSuffix
+                usdClassName="font-display text-display-md-mobile md:text-display-md text-accent tabular-nums"
+                vesClassName="font-mono text-mono-md text-dark-on-surface-variant tabular-nums"
+              />
             </div>
           </article>
         </section>
@@ -373,15 +387,24 @@ export function DeliveryPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-md text-dark-on-surface">Monto a cobrar</span>
-                <div className="flex items-center gap-gutter-sm min-h-14 px-gutter-md rounded-md bg-dark-surface-container-low border border-dark-outline-variant">
-                  <span className="font-mono text-mono-md text-accent">$</span>
-                  <span className="flex-1 font-mono text-mono-lg text-dark-on-surface tabular-nums">
-                    {pendingBalance.toLocaleString('es-MX', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                  <span className="font-label text-label-sm text-dark-on-surface-variant">MXN</span>
+                <div className="flex flex-col justify-center min-h-14 px-gutter-md py-2 rounded-md bg-dark-surface-container-low border border-dark-outline-variant">
+                  <div className="flex items-center gap-gutter-sm">
+                    <span className="font-mono text-mono-md text-accent">$</span>
+                    <span className="flex-1 font-mono text-mono-lg text-dark-on-surface tabular-nums">
+                      {pendingBalance.toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                    <span className="font-label text-label-sm text-dark-on-surface-variant">
+                      USD
+                    </span>
+                  </div>
+                  {showVes && currency.exchangeRate && (
+                    <span className="font-mono text-[12px] text-dark-on-surface-variant tabular-nums">
+                      Equivalente: {formatVES(pendingBalance, currency.exchangeRate)}
+                    </span>
+                  )}
                 </div>
               </div>
 

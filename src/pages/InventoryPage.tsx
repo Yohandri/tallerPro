@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { DualPrice } from '../components/DualPrice';
 import { InventoryFormModal } from '../components/InventoryFormModal';
 import {
   adjustInventoryStock,
@@ -230,9 +231,12 @@ export function InventoryPage() {
                       <span className="font-body text-body-md text-dark-on-surface-variant">
                         {part.shelf}
                       </span>
-                      <span className="font-mono text-mono-md text-dark-on-surface tabular-nums">
-                        ${part.unitPrice.toLocaleString('es-MX')} MXN
-                      </span>
+                      <DualPrice
+                        amountUsd={part.unitPrice}
+                        layout="inline"
+                        showUsdSuffix
+                        usdClassName="font-mono text-mono-md text-dark-on-surface tabular-nums"
+                      />
                     </div>
                   </div>
 

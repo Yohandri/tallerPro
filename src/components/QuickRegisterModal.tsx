@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DualPrice } from './DualPrice';
 import type { EngineType, ServiceItem, VehicleRecord } from '../types/workshop';
 
 interface QuickRegisterModalProps {
@@ -389,7 +390,13 @@ export function QuickRegisterModal({
                             {srv.name}
                           </span>
                           <span className="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
-                            ${srv.price.toLocaleString('es-MX')} · {srv.durationMinutes} min
+                            <DualPrice
+                              amountUsd={srv.price}
+                              layout="inline"
+                              usdClassName="font-mono text-mono-md text-dark-on-surface-variant tabular-nums"
+                              vesClassName="font-mono text-[12px] text-dark-outline tabular-nums"
+                            />{' '}
+                            · {srv.durationMinutes} min
                           </span>
                         </div>
                       </div>
