@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import type { LocalUser } from '../types/auth';
 import { BrandLogo } from './BrandLogo';
+
+interface LayoutProps {
+  currentUser: LocalUser;
+  onLogout: () => void;
+}
 
 interface NavItem {
   to: string;
@@ -43,7 +49,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   },
 ];
 
-export function Layout() {
+export function Layout({ currentUser, onLogout }: LayoutProps) {
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
 
   useEffect(() => {
@@ -132,18 +138,32 @@ export function Layout() {
             </span>
           </div>
 
-          <div className="flex items-center gap-gutter-sm px-gutter-xs">
-            <div className="w-10 h-10 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center font-title text-label-md text-accent shrink-0">
-              HM
+          <div className="flex items-center justify-between gap-gutter-sm px-gutter-xs">
+            <div className="flex items-center gap-gutter-sm min-w-0">
+              <div className="w-10 h-10 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center font-title text-label-md text-accent shrink-0">
+                {currentUser.initials}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-label-md text-dark-on-surface leading-tight truncate">
+                  {currentUser.fullName}
+                </span>
+                <span className="font-label text-label-sm text-dark-on-surface-variant truncate">
+                  {currentUser.role}
+                </span>
+              </div>
             </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-label text-label-md text-dark-on-surface leading-tight truncate">
-                Héctor Morales
+
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                logout
               </span>
-              <span className="font-label text-label-sm text-dark-on-surface-variant truncate">
-                Jefe de taller
-              </span>
-            </div>
+            </button>
           </div>
         </div>
       </aside>
@@ -158,18 +178,32 @@ export function Layout() {
             <BrandLogo subtitle="Piso de taller" />
           </NavLink>
 
-          <div
-            role="status"
-            aria-live="polite"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant shrink-0"
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${isOnline ? 'bg-success' : 'bg-warning'}`}
-              aria-hidden="true"
-            />
-            <span className="font-label text-label-sm text-dark-on-surface">
-              {isOnline ? 'En línea' : 'Offline'}
-            </span>
+          <div className="flex items-center gap-gutter-xs shrink-0">
+            <div
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant shrink-0"
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${isOnline ? 'bg-success' : 'bg-warning'}`}
+                aria-hidden="true"
+              />
+              <span className="font-label text-label-sm text-dark-on-surface">
+                {isOnline ? 'En línea' : 'Offline'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              title={`Cerrar sesión (${currentUser.fullName})`}
+              aria-label="Cerrar sesión"
+              className="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                logout
+              </span>
+            </button>
           </div>
         </div>
       </header>

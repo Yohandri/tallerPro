@@ -1,19 +1,34 @@
+import { useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { DashboardPage } from './pages/DashboardPage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import { InspectionPage } from './pages/InspectionPage';
 import { InventoryPage } from './pages/InventoryPage';
+import { LoginPage } from './pages/LoginPage';
 import { QuoteApprovalPage } from './pages/QuoteApprovalPage';
 import { ReceptionPage } from './pages/ReceptionPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ServicesCatalogPage } from './pages/ServicesCatalogPage';
 import { WorkOrderPage } from './pages/WorkOrderPage';
+import { getCurrentUser, logoutLocalUser } from './services/auth';
+import type { LocalUser } from './types/auth';
 
 export default function App() {
+  const [currentUser, setCurrentUser] = useState<LocalUser | null>(() => getCurrentUser());
+
+  const handleLogout = () => {
+    logoutLocalUser();
+    setCurrentUser(null);
+  };
+
+  if (!currentUser) {
+    return <LoginPage onAuthenticated={(user) => setCurrentUser(user)} />;
+  }
+
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route element={<Layout currentUser={currentUser} onLogout={handleLogout} />}>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/recepcion" element={<ReceptionPage />} />
