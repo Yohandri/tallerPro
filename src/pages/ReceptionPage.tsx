@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { QrScannerModal } from '../components/QrScannerModal';
 import { QuickRegisterModal } from '../components/QuickRegisterModal';
+import { VehicleQrModal } from '../components/VehicleQrModal';
 import {
   IS_MOCK_ENABLED,
   createWorkOrder,
@@ -23,6 +25,8 @@ export function ReceptionPage() {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [recordLoaded, setRecordLoaded] = useState<boolean>(Boolean(searchParams.get('placa')));
   const [showQuickRegister, setShowQuickRegister] = useState(false);
+  const [showQrScanner, setShowQrScanner] = useState(false);
+  const [qrModalVehicle, setQrModalVehicle] = useState<VehicleRecord | null>(null);
 
   // New reception order state for loaded vehicle
   const [currentMileage, setCurrentMileage] = useState('');
@@ -77,15 +81,24 @@ export function ReceptionPage() {
   };
 
   const handleQuickScan = () => {
-    const all = getVehicles();
-    if (all.length === 0) return;
-    const currentIdx = all.findIndex((v) => v.plate === normalizePlate(query));
-    const nextVehicle = all[(currentIdx + 1) % all.length];
-    setQuery(nextVehicle.plate);
-    setSelectedVehicleId(nextVehicle.id);
-    setRecordLoaded(true);
+    setShowQrScanner(true);
+  };
+
+  const handleQrDetected = (scannedPlate: string) => {
+    const normalized = normalizePlate(scannedPlate);
+    setShowQrScanner(false);
+    setQuery(normalized);
     setCreatedOrderBanner(null);
-    setSearchParams({ placa: nextVehicle.plate });
+    setSearchParams({ placa: normalized });
+
+    const found = searchVehicles(normalized);
+    if (found.length > 0) {
+      setSelectedVehicleId(found[0].id);
+      setRecordLoaded(true);
+    } else {
+      setSelectedVehicleId(null);
+      setRecordLoaded(false);
+    }
   };
 
   const handleSelectSuggestion = (vehicle: VehicleRecord) => {
@@ -370,11 +383,11 @@ export function ReceptionPage() {
                 </div>
               </div>
 
-              <footer>
+              <footer className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm">
                 <button
                   type="button"
                   onClick={() => setRecordLoaded((v) => !v)}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-lg py-gutter-md rounded bg-dark-primary text-dark-on-primary font-label hover:bg-accent/90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-on-surface transition-colors duration-state-change ease-state-change"
+                  className="sm:col-span-8 w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-lg py-gutter-md rounded bg-dark-primary text-dark-on-primary font-label hover:bg-accent/90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-on-surface transition-colors duration-state-change ease-state-change"
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     {recordLoaded ? 'expand_less' : 'assignment'}
@@ -384,6 +397,17 @@ export function ReceptionPage() {
                       ? 'Ocultar ficha e historial'
                       : 'Cargar ficha e historial'}
                   </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setQrModalVehicle(activeMatch)}
+                  className="sm:col-span-4 w-full inline-flex items-center justify-center gap-gutter-xs min-h-14 px-gutter-md py-gutter-md rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label hover:border-dark-primary hover:bg-dark-surface-container-highest active:scale-[0.99] transition-colors duration-state-change"
+                >
+                  <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                    qr_code_2
+                  </span>
+                  <span className="font-label text-label-md">QR / Compartir</span>
                 </button>
               </footer>
             </article>
@@ -661,6 +685,20 @@ export function ReceptionPage() {
           activeServices={activeServices}
           onClose={() => setShowQuickRegister(false)}
           onSubmit={handleQuickRegisterSubmit}
+        />
+      )}
+
+      {showQrScanner && (
+        <QrScannerModal
+          onDetected={handleQrDetected}
+          onClose={() => setShowQrScanner(false)}
+        />
+      )}
+
+      {qrModalVehicle && (
+        <VehicleQrModal
+          vehicle={qrModalVehicle}
+          onClose={() => setQrModalVehicle(null)}
         />
       )}
     </div>
