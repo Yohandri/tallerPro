@@ -35,7 +35,20 @@ const KEYS = {
   deliveredToday: `${STORAGE_PREFIX}delivered_today_v1`,
   inventory: `${STORAGE_PREFIX}inventory_v1`,
   completedOrders: `${STORAGE_PREFIX}completed_orders_v1`,
+  vehicleMakes: 'tallerpro_vehicle_makes_v1',
 } as const;
+
+export const DEFAULT_VEHICLE_MAKES: string[] = [
+  'Toyota',
+  'Nissan',
+  'Ford',
+  'Honda',
+  'Mazda',
+  'Volkswagen',
+  'Chevrolet',
+  'Kia',
+  'Hyundai',
+];
 
 const DEFAULT_SERVICES: ServiceItem[] = IS_MOCK_ENABLED ? INITIAL_SERVICES : [];
 const DEFAULT_VEHICLES: VehicleRecord[] = IS_MOCK_ENABLED ? INITIAL_VEHICLES : [];
@@ -246,6 +259,33 @@ export function registerVehicle(data: Omit<VehicleRecord, 'id' | 'history'>): Ve
 export function updateVehicleMileage(vehicleId: string, mileage: number): VehicleRecord[] {
   const updated = getVehicles().map((v) => (v.id === vehicleId ? { ...v, mileage } : v));
   return saveVehicles(updated);
+}
+
+// --- Vehicle Makes (Brands) ---
+
+export function getVehicleMakes(): string[] {
+  const list = readStorage<string[]>(KEYS.vehicleMakes, DEFAULT_VEHICLE_MAKES);
+  return Array.isArray(list) && list.length > 0 ? list : DEFAULT_VEHICLE_MAKES;
+}
+
+export function addVehicleMake(makeName: string): string[] {
+  const cleaned = makeName.trim();
+  if (!cleaned) return getVehicleMakes();
+  const current = getVehicleMakes();
+  if (current.some((m) => m.toLowerCase() === cleaned.toLowerCase())) {
+    return current;
+  }
+  const updated = [...current, cleaned].sort((a, b) => a.localeCompare(b, 'es'));
+  writeStorage(KEYS.vehicleMakes, updated);
+  return updated;
+}
+
+export function removeVehicleMake(makeName: string): string[] {
+  const current = getVehicleMakes();
+  if (current.length <= 1) return current;
+  const updated = current.filter((m) => m !== makeName);
+  writeStorage(KEYS.vehicleMakes, updated);
+  return updated;
 }
 
 // --- Work Orders ---

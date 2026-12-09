@@ -6,6 +6,7 @@ import {
   getCurrencySettings,
   saveCurrencySettings,
 } from '../services/currency';
+import { addVehicleMake, getVehicleMakes, removeVehicleMake } from '../services/storage';
 
 const PREVIEW_AMOUNTS = [25, 50, 100];
 
@@ -18,6 +19,9 @@ export function SettingsPage() {
   const [ivaPercent, setIvaPercent] = useState<string>(String(Math.round(initial.ivaRate * 100)));
   const [updatedAt, setUpdatedAt] = useState<string | null>(initial.updatedAt);
   const [savedBanner, setSavedBanner] = useState('');
+  const [vehicleMakes, setVehicleMakes] = useState<string[]>(() => getVehicleMakes());
+  const [newMakeInput, setNewMakeInput] = useState('');
+  const [makeFeedback, setMakeFeedback] = useState('');
 
   const parsedRate = (() => {
     const normalized = rateInput.replace(',', '.').trim();
@@ -55,6 +59,26 @@ export function SettingsPage() {
     });
     setUpdatedAt(saved.updatedAt);
     setSavedBanner('Tasa eliminada. La aplicación mostrará únicamente precios en USD.');
+  };
+
+  const handleAddMake = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newMakeInput.trim();
+    if (!cleaned) return;
+    if (vehicleMakes.some((m) => m.toLowerCase() === cleaned.toLowerCase())) {
+      setMakeFeedback(`La marca "${cleaned}" ya está en la lista.`);
+      return;
+    }
+    const updated = addVehicleMake(cleaned);
+    setVehicleMakes(updated);
+    setNewMakeInput('');
+    setMakeFeedback(`Marca "${cleaned}" agregada al selector de vehículos.`);
+  };
+
+  const handleRemoveMake = (make: string) => {
+    const updated = removeVehicleMake(make);
+    setVehicleMakes(updated);
+    setMakeFeedback('');
   };
 
   const formattedUpdatedAt = updatedAt
@@ -299,6 +323,78 @@ export function SettingsPage() {
             <span>Guardar configuración de moneda</span>
           </button>
         </form>
+
+        {/* Vehicle Makes Management Card */}
+        <section className="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                directions_car
+              </span>
+              <h2 className="font-headline text-headline-md text-dark-on-surface">
+                Marcas de vehículos
+              </h2>
+            </div>
+            <span className="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+              {vehicleMakes.length} marcas activas
+            </span>
+          </div>
+
+          <p className="font-body text-body-md text-dark-on-surface-variant">
+            Agrega marcas adicionales para que aparezcan disponibles en el selector al registrar un
+            vehículo nuevo.
+          </p>
+
+          <form onSubmit={handleAddMake} className="flex flex-col sm:flex-row items-stretch gap-gutter-sm">
+            <input
+              type="text"
+              value={newMakeInput}
+              onChange={(e) => {
+                setNewMakeInput(e.target.value);
+                setMakeFeedback('');
+              }}
+              placeholder="Ej. Mitsubishi, Jeep, Suzuki, Chery..."
+              aria-label="Nueva marca de vehículo"
+              className="flex-1 min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-lg text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/30"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary text-dark-on-surface font-label text-label-md transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                add
+              </span>
+              <span>Agregar marca</span>
+            </button>
+          </form>
+
+          {makeFeedback && (
+            <p className="font-label text-label-sm text-success">{makeFeedback}</p>
+          )}
+
+          <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+            {vehicleMakes.map((make) => (
+              <span
+                key={make}
+                className="inline-flex items-center gap-1.5 pl-gutter-md pr-2 py-1.5 rounded-full bg-dark-surface-container-low border border-dark-outline-variant font-label text-label-sm text-dark-on-surface"
+              >
+                <span>{make}</span>
+                {vehicleMakes.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMake(make)}
+                    aria-label={`Eliminar marca ${make}`}
+                    className="inline-flex items-center justify-center w-5 h-5 rounded-full text-dark-on-surface-variant hover:text-dark-error hover:bg-dark-surface-container-high transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </section>
       </main>
     </div>
   );

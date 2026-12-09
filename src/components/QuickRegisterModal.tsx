@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { DualPrice } from './DualPrice';
+import { getVehicleMakes } from '../services/storage';
 import type { EngineType, ServiceItem, VehicleRecord } from '../types/workshop';
+import { DualPrice } from './DualPrice';
 
 interface QuickRegisterModalProps {
   initialPlate?: string;
@@ -13,20 +14,6 @@ interface QuickRegisterModalProps {
   }) => void;
 }
 
-const MAKES = [
-  'Toyota',
-  'Nissan',
-  'Ford',
-  'Honda',
-  'Mazda',
-  'Volkswagen',
-  'Chevrolet',
-  'Kia',
-  'Hyundai',
-];
-
-const YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017];
-const COLORS = ['Gris Plata', 'Blanco', 'Negro', 'Rojo', 'Azul Marino', 'Grafito'];
 const ENGINES: EngineType[] = ['Gasolina', 'Diésel', 'Híbrido', 'Eléctrico'];
 
 export function QuickRegisterModal({
@@ -35,6 +22,7 @@ export function QuickRegisterModal({
   onClose,
   onSubmit,
 }: QuickRegisterModalProps) {
+  const [makes] = useState<string[]>(() => getVehicleMakes());
   const [ownerName, setOwnerName] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
@@ -42,10 +30,10 @@ export function QuickRegisterModal({
 
   const [plate, setPlate] = useState(initialPlate.toUpperCase());
   const [mileage, setMileage] = useState('');
-  const [make, setMake] = useState('Toyota');
+  const [make, setMake] = useState(() => makes[0] ?? 'Toyota');
   const [model, setModel] = useState('');
-  const [year, setYear] = useState(2023);
-  const [color, setColor] = useState('Gris Plata');
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [color, setColor] = useState('');
   const [engineType, setEngineType] = useState<EngineType>('Gasolina');
 
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(() =>
@@ -67,13 +55,19 @@ export function QuickRegisterModal({
       return;
     }
 
+    const parsedYear = Number(year);
+    const validYear =
+      Number.isFinite(parsedYear) && parsedYear >= 1900 && parsedYear <= 2099
+        ? Math.round(parsedYear)
+        : new Date().getFullYear();
+
     onSubmit({
       vehicle: {
         plate: plate.trim().toUpperCase(),
         make,
         model: model.trim(),
-        year,
-        color,
+        year: validYear,
+        color: color.trim() || 'No especificado',
         bodyType: 'Vehículo particular',
         engineType,
         mileage: Number(mileage) || 0,
@@ -261,7 +255,7 @@ export function QuickRegisterModal({
                     onChange={(e) => setMake(e.target.value)}
                     className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-md text-dark-on-surface focus:outline-none focus:border-dark-primary"
                   >
-                    {MAKES.map((m) => (
+                    {makes.map((m) => (
                       <option key={m} value={m}>
                         {m}
                       </option>
@@ -288,36 +282,31 @@ export function QuickRegisterModal({
                   <label htmlFor="qr-year" className="font-label text-label-md text-dark-on-surface">
                     Año
                   </label>
-                  <select
+                  <input
                     id="qr-year"
+                    type="number"
+                    inputMode="numeric"
+                    min={1950}
+                    max={2035}
                     value={year}
-                    onChange={(e) => setYear(Number(e.target.value))}
-                    className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-mono text-mono-md text-dark-on-surface tabular-nums focus:outline-none focus:border-dark-primary"
-                  >
-                    {YEARS.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(e) => setYear(e.target.value)}
+                    placeholder="Ej. 2022"
+                    className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-mono text-mono-md text-dark-on-surface placeholder:text-dark-outline tabular-nums focus:outline-none focus:border-dark-primary"
+                  />
                 </div>
 
                 <div className="flex flex-col gap-gutter-xs">
                   <label htmlFor="qr-color" className="font-label text-label-md text-dark-on-surface">
                     Color
                   </label>
-                  <select
+                  <input
                     id="qr-color"
+                    type="text"
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
-                    className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-md text-dark-on-surface focus:outline-none focus:border-dark-primary"
-                  >
-                    {COLORS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Ej. Gris Plata"
+                    className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary"
+                  />
                 </div>
               </div>
 
