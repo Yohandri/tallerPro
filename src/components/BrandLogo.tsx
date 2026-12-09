@@ -3,21 +3,18 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ subtitle = 'Control operativo' }: BrandLogoProps) {
+  const iconSrc = `${import.meta.env.BASE_URL}icons/pwa-192x192.png`;
+
   return (
     <div className="flex items-center gap-gutter-sm shrink-0">
-      <div className="w-10 h-10 rounded bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z"
-            stroke="#FF6B1A"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M14.7 8.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l1.1-1.1a4 4 0 0 1-5.3 5.3l-4.6 4.6a1.4 1.4 0 0 1-2-2l4.6-4.6a4 4 0 0 1 5.3-5.3l-1.1 1.1z"
-            fill="#FFFFFF"
-          />
-        </svg>
+      <div className="w-10 h-10 rounded overflow-hidden border border-dark-outline-variant bg-dark-surface-container-high shrink-0">
+        <img
+          src={iconSrc}
+          alt="TallerPro"
+          className="w-full h-full object-cover"
+          width={40}
+          height={40}
+        />
       </div>
       <div className="flex flex-col">
         <span className="font-title text-title-lg text-dark-on-surface leading-none">
