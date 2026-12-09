@@ -151,6 +151,89 @@
   }
 }
 
+/* Compact density on Tablets (768px - 1023px) */
+@media (max-width: 1023px) {
+  :root {
+    --spacing-page-margin: 14px;
+    --spacing-gutter-sm: 6px;
+    --spacing-gutter-md: 12px;
+    --spacing-gutter-lg: 18px;
+    --spacing-gutter-xl: 22px;
+    --spacing-section: 28px;
+
+    --text-display-md: 28px;
+    --text-display-md--line-height: 34px;
+    --text-display-md-mobile: 24px;
+    --text-display-md-mobile--line-height: 30px;
+    --text-headline-lg: 23px;
+    --text-headline-lg--line-height: 28px;
+    --text-headline-md: 19px;
+    --text-headline-md--line-height: 24px;
+    --text-title-lg: 16px;
+    --text-title-lg--line-height: 21px;
+    --text-body-lg: 15px;
+    --text-body-lg--line-height: 21px;
+    --text-body-md: 13px;
+    --text-body-md--line-height: 18px;
+    --text-label-lg: 15px;
+    --text-label-lg--line-height: 19px;
+    --text-label-md: 13px;
+    --text-label-md--line-height: 17px;
+    --text-label-sm: 11.5px;
+    --text-label-sm--line-height: 15px;
+    --text-mono-lg: 18px;
+    --text-mono-lg--line-height: 23px;
+    --text-mono-md: 14px;
+    --text-mono-md--line-height: 18px;
+  }
+}
+
+/* Extra-compact density on Phones (< 768px) */
+@media (max-width: 767px) {
+  :root {
+    --spacing-page-margin: 10px;
+    --spacing-gutter-xs: 3px;
+    --spacing-gutter-sm: 6px;
+    --spacing-gutter-md: 10px;
+    --spacing-gutter-lg: 13px;
+    --spacing-gutter-xl: 16px;
+    --spacing-section: 20px;
+
+    --text-display-md: 22px;
+    --text-display-md--line-height: 28px;
+    --text-display-md-mobile: 20px;
+    --text-display-md-mobile--line-height: 25px;
+    --text-headline-lg: 20px;
+    --text-headline-lg--line-height: 25px;
+    --text-headline-md: 16.5px;
+    --text-headline-md--line-height: 21px;
+    --text-title-lg: 14.5px;
+    --text-title-lg--line-height: 19px;
+    --text-body-lg: 13.5px;
+    --text-body-lg--line-height: 19px;
+    --text-body-md: 12px;
+    --text-body-md--line-height: 16px;
+    --text-label-lg: 13.5px;
+    --text-label-lg--line-height: 17px;
+    --text-label-md: 12px;
+    --text-label-md--line-height: 16px;
+    --text-label-sm: 10.5px;
+    --text-label-sm--line-height: 14px;
+    --text-mono-lg: 15.5px;
+    --text-mono-lg--line-height: 20px;
+    --text-mono-md: 12.5px;
+    --text-mono-md--line-height: 16px;
+  }
+
+  .min-h-14 {
+    min-height: 2.75rem;
+  }
+
+  .min-h-16 {
+    min-height: 3rem;
+  }
+}
+
 .material-symbols-outlined {
   display: inline-block;
   width: 1em;

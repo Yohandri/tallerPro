@@ -7,7 +7,7 @@ export function BrandLogo({ subtitle = 'Control operativo' }: BrandLogoProps) {
 
   return (
     <div className="flex items-center gap-gutter-sm shrink-0">
-      <div className="w-10 h-10 rounded overflow-hidden border border-dark-outline-variant bg-dark-surface-container-high shrink-0">
+      <div className="w-8 h-8 md:w-10 md:h-10 rounded overflow-hidden border border-dark-outline-variant bg-dark-surface-container-high shrink-0">
         <img
           src={iconSrc}
           alt="TallerPro"

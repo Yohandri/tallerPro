@@ -77,7 +77,7 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
       {/* Desktop & Tablet Sidebar */}
       <aside
         aria-label="Navegación principal del taller"
-        className="hidden md:flex md:flex-col md:w-64 lg:w-72 shrink-0 bg-dark-surface-container-low border-r border-dark-outline-variant md:sticky md:top-0 md:h-screen"
+        className="hidden md:flex md:flex-col md:w-56 lg:w-68 shrink-0 bg-dark-surface-container-low border-r border-dark-outline-variant md:sticky md:top-0 md:h-screen"
       >
         <div className="px-gutter-lg py-gutter-md border-b border-dark-outline-variant flex items-center justify-between">
           <NavLink
@@ -199,7 +199,7 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
 
       {/* Mobile Top Header */}
       <header className="md:hidden sticky top-0 z-20 bg-dark-surface-container-low border-b border-dark-outline-variant">
-        <div className="px-page-margin py-3 flex items-center justify-between gap-gutter-sm">
+        <div className="px-page-margin py-2 flex items-center justify-between gap-gutter-sm">
           <NavLink
             to="/dashboard"
             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded"
@@ -211,7 +211,7 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
             <div
               role="status"
               aria-live="polite"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-dark-surface-container border border-dark-outline-variant shrink-0"
             >
               <span
                 className={`w-2 h-2 rounded-full ${isOnline ? 'bg-success' : 'bg-warning'}`}
@@ -227,9 +227,9 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
               onClick={onLogout}
               title={`Cerrar sesión (${currentUser.fullName})`}
               aria-label="Cerrar sesión"
-              className="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error transition-colors shrink-0"
+              className="inline-flex items-center justify-center w-9 h-9 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error transition-colors shrink-0"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 logout
               </span>
             </button>
@@ -238,7 +238,7 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
       </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-0">
+      <div className="flex-1 min-w-0 flex flex-col pb-16 md:pb-0">
         <Outlet />
       </div>
 
@@ -247,13 +247,13 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
         aria-label="Navegación móvil"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant"
       >
-        <div className="grid grid-cols-6 h-16">
+        <div className="grid grid-cols-6 h-14">
           {PRIMARY_NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 px-1 transition-colors duration-state-change ${
+                `flex flex-col items-center justify-center gap-0.5 px-0.5 transition-colors duration-state-change ${
                   isActive ? 'text-accent' : 'text-dark-on-surface-variant hover:text-dark-on-surface'
                 }`
               }
@@ -261,14 +261,14 @@ export function Layout({ currentUser, onLogout }: LayoutProps) {
               {({ isActive }) => (
                 <>
                   <span
-                    className={`material-symbols-outlined text-[22px] ${
+                    className={`material-symbols-outlined text-[20px] ${
                       isActive ? 'text-accent' : ''
                     }`}
                     aria-hidden="true"
                   >
                     {item.icon}
                   </span>
-                  <span className="font-label text-[11px] leading-tight truncate max-w-full">
+                  <span className="font-label text-[10px] leading-tight truncate max-w-full">
                     {item.shortLabel}
                   </span>
                 </>
