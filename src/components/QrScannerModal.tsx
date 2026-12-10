@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 
 interface QrScannerModalProps {
   onDetected: (plate: string) => void;
@@ -31,6 +32,11 @@ function extractPlateFromQr(rawValue: string): string {
 }
 
 export function QrScannerModal({ onDetected, onClose }: QrScannerModalProps) {
+  useModalBackHandler(() => {
+    stopCamera();
+    onClose();
+  });
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);

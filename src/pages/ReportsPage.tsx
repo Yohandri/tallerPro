@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DualPrice } from '../components/DualPrice';
-import { MECHANICS } from '../data/mockData';
 import {
   formatDualText,
   formatUSD,
   hasActiveVesRate,
   useCurrencySettings,
 } from '../services/currency';
-import { getCompletedOrders } from '../services/storage';
-import type { CompletedOrderRecord } from '../types/workshop';
+import { getCompletedOrders, getMechanics } from '../services/storage';
+import type { CompletedOrderRecord, MechanicProfile } from '../types/workshop';
 
 type DateRange = 'hoy' | 'semana' | 'mes' | 'todo';
 
@@ -53,6 +52,7 @@ function isInRange(isoDate: string, range: DateRange): boolean {
 export function ReportsPage() {
   const [range, setRange] = useState<DateRange>('mes');
   const [completedOrders] = useState<CompletedOrderRecord[]>(() => getCompletedOrders());
+  const [mechanics] = useState<MechanicProfile[]>(() => getMechanics());
   const currency = useCurrencySettings();
   const showVes = hasActiveVesRate(currency) && currency.exchangeRate !== null;
 
@@ -126,9 +126,29 @@ export function ReportsPage() {
     return { items: sorted, maxCount };
   }, [filtered]);
 
-  // Mechanic productivity table
+  // Mechanic productivity table (active mechanics + any historical technicians in completed orders)
   const mechanicStats = useMemo(() => {
-    const stats = MECHANICS.map((mech) => {
+    const byName = new Map<string, MechanicProfile>();
+    mechanics.forEach((m) => byName.set(m.name, m));
+    filtered.forEach((o) => {
+      if (o.technicianName && !byName.has(o.technicianName)) {
+        const initials = o.technicianName
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((p) => p[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2);
+        byName.set(o.technicianName, {
+          id: `hist-${o.technicianName}`,
+          name: o.technicianName,
+          initials: initials || '--',
+          specialty: 'Técnico registrado',
+        });
+      }
+    });
+
+    const stats = Array.from(byName.values()).map((mech) => {
       const mechOrders = filtered.filter((o) => o.technicianName === mech.name);
       const billedHours = mechOrders.reduce((sum, o) => sum + o.billedHours, 0);
       const revenue = mechOrders.reduce((sum, o) => sum + o.grandTotal, 0);
@@ -147,7 +167,7 @@ export function ReportsPage() {
     });
 
     return stats.sort((a, b) => b.revenue - a.revenue);
-  }, [filtered]);
+  }, [filtered, mechanics]);
 
   const handleExportCsv = () => {
     const headers = [

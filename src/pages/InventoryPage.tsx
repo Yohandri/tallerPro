@@ -6,27 +6,21 @@ import {
   adjustInventoryStock,
   deleteInventoryPart,
   getInventory,
+  getInventoryCategories,
   upsertInventoryPart,
 } from '../services/storage';
 import type { InventoryCategory, InventoryPart } from '../types/workshop';
 
-const CATEGORY_FILTERS: Array<'all' | InventoryCategory> = [
-  'all',
-  'Filtros',
-  'Frenos',
-  'Lubricantes',
-  'Suspensión',
-  'Eléctrico',
-  'Electrónica',
-];
-
 export function InventoryPage() {
   const [parts, setParts] = useState<InventoryPart[]>(() => getInventory());
+  const [categories] = useState<string[]>(() => getInventoryCategories());
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | InventoryCategory>('all');
   const [onlyLowStock, setOnlyLowStock] = useState(false);
   const [editingPart, setEditingPart] = useState<InventoryPart | null>(null);
   const [showModal, setShowModal] = useState(false);
+
+  const categoryFilters = useMemo(() => ['all', ...categories], [categories]);
 
   // Sync stock if parts were deducted from an active Work Order
   useEffect(() => {
@@ -178,7 +172,7 @@ export function InventoryPage() {
           </form>
 
           <div className="flex flex-wrap items-center gap-gutter-xs" role="tablist">
-            {CATEGORY_FILTERS.map((cat) => {
+            {categoryFilters.map((cat) => {
               const selected = categoryFilter === cat;
               return (
                 <button

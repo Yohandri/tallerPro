@@ -11,6 +11,7 @@ import type {
   CompletedOrderRecord,
   DamageMarker,
   InventoryPart,
+  MechanicProfile,
   OrderPart,
   OrderStage,
   OrderTask,
@@ -35,7 +36,10 @@ const KEYS = {
   deliveredToday: `${STORAGE_PREFIX}delivered_today_v1`,
   inventory: `${STORAGE_PREFIX}inventory_v1`,
   completedOrders: `${STORAGE_PREFIX}completed_orders_v1`,
+  mechanics: `${STORAGE_PREFIX}mechanics_v1`,
   vehicleMakes: 'tallerpro_vehicle_makes_v1',
+  serviceCategories: 'tallerpro_service_categories_v1',
+  inventoryCategories: 'tallerpro_inventory_categories_v1',
 } as const;
 
 export const DEFAULT_VEHICLE_MAKES: string[] = [
@@ -50,6 +54,22 @@ export const DEFAULT_VEHICLE_MAKES: string[] = [
   'Hyundai',
 ];
 
+export const DEFAULT_SERVICE_CATEGORIES: string[] = [
+  'Mantenimiento',
+  'Mecánica General',
+  'Electrónica',
+  'Cauchos/Frenos',
+];
+
+export const DEFAULT_INVENTORY_CATEGORIES: string[] = [
+  'Filtros',
+  'Frenos',
+  'Lubricantes',
+  'Suspensión',
+  'Eléctrico',
+  'Electrónica',
+];
+
 const DEFAULT_SERVICES: ServiceItem[] = IS_MOCK_ENABLED ? INITIAL_SERVICES : [];
 const DEFAULT_VEHICLES: VehicleRecord[] = IS_MOCK_ENABLED ? INITIAL_VEHICLES : [];
 const DEFAULT_WORK_ORDERS: WorkOrder[] = IS_MOCK_ENABLED ? INITIAL_WORK_ORDERS : [];
@@ -57,6 +77,7 @@ const DEFAULT_INVENTORY: InventoryPart[] = IS_MOCK_ENABLED ? INITIAL_INVENTORY :
 const DEFAULT_COMPLETED_ORDERS: CompletedOrderRecord[] = IS_MOCK_ENABLED
   ? INITIAL_COMPLETED_ORDERS
   : [];
+const DEFAULT_MECHANICS: MechanicProfile[] = IS_MOCK_ENABLED ? MECHANICS : [];
 const DEFAULT_DELIVERED_TODAY = IS_MOCK_ENABLED ? INITIAL_DELIVERED_TODAY : 0;
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -288,6 +309,99 @@ export function removeVehicleMake(makeName: string): string[] {
   return updated;
 }
 
+// --- Service Categories ---
+
+export function getServiceCategories(): string[] {
+  const list = readStorage<string[]>(KEYS.serviceCategories, DEFAULT_SERVICE_CATEGORIES);
+  return Array.isArray(list) && list.length > 0 ? list : DEFAULT_SERVICE_CATEGORIES;
+}
+
+export function addServiceCategory(categoryName: string): string[] {
+  const cleaned = categoryName.trim();
+  if (!cleaned) return getServiceCategories();
+  const current = getServiceCategories();
+  if (current.some((c) => c.toLowerCase() === cleaned.toLowerCase())) {
+    return current;
+  }
+  const updated = [...current, cleaned];
+  writeStorage(KEYS.serviceCategories, updated);
+  return updated;
+}
+
+export function removeServiceCategory(categoryName: string): string[] {
+  const current = getServiceCategories();
+  if (current.length <= 1) return current;
+  const updated = current.filter((c) => c !== categoryName);
+  writeStorage(KEYS.serviceCategories, updated);
+  return updated;
+}
+
+// --- Inventory Categories ---
+
+export function getInventoryCategories(): string[] {
+  const list = readStorage<string[]>(KEYS.inventoryCategories, DEFAULT_INVENTORY_CATEGORIES);
+  return Array.isArray(list) && list.length > 0 ? list : DEFAULT_INVENTORY_CATEGORIES;
+}
+
+export function addInventoryCategory(categoryName: string): string[] {
+  const cleaned = categoryName.trim();
+  if (!cleaned) return getInventoryCategories();
+  const current = getInventoryCategories();
+  if (current.some((c) => c.toLowerCase() === cleaned.toLowerCase())) {
+    return current;
+  }
+  const updated = [...current, cleaned];
+  writeStorage(KEYS.inventoryCategories, updated);
+  return updated;
+}
+
+export function removeInventoryCategory(categoryName: string): string[] {
+  const current = getInventoryCategories();
+  if (current.length <= 1) return current;
+  const updated = current.filter((c) => c !== categoryName);
+  writeStorage(KEYS.inventoryCategories, updated);
+  return updated;
+}
+
+// --- Mechanics ---
+
+function computeMechanicInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '--';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function getMechanics(): MechanicProfile[] {
+  const list = readStorage<MechanicProfile[]>(KEYS.mechanics, DEFAULT_MECHANICS);
+  return Array.isArray(list) ? list : DEFAULT_MECHANICS;
+}
+
+export function addMechanic(params: { name: string; specialty: string }): MechanicProfile[] {
+  const name = params.name.trim();
+  if (!name) return getMechanics();
+  const specialty = params.specialty.trim() || 'Mecánica General';
+  const current = getMechanics();
+  if (current.some((m) => m.name.toLowerCase() === name.toLowerCase())) {
+    return current;
+  }
+  const created: MechanicProfile = {
+    id: `mech-${Date.now()}`,
+    name,
+    initials: computeMechanicInitials(name),
+    specialty,
+  };
+  const updated = [...current, created];
+  writeStorage(KEYS.mechanics, updated);
+  return updated;
+}
+
+export function removeMechanic(mechanicId: string): MechanicProfile[] {
+  const updated = getMechanics().filter((m) => m.id !== mechanicId);
+  writeStorage(KEYS.mechanics, updated);
+  return updated;
+}
+
 // --- Work Orders ---
 
 export function getWorkOrders(): WorkOrder[] {
@@ -337,15 +451,8 @@ export function updateOrderTasks(orderId: string, tasks: OrderTask[]): WorkOrder
 }
 
 export function assignOrderMechanic(orderId: string, mechanicName: string): WorkOrder | undefined {
-  const found = MECHANICS.find((m) => m.name === mechanicName);
-  const initials =
-    found?.initials ??
-    mechanicName
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+  const found = getMechanics().find((m) => m.name === mechanicName);
+  const initials = found?.initials ?? computeMechanicInitials(mechanicName);
 
   return updateWorkOrder(orderId, (order) => ({
     ...order,
@@ -467,7 +574,11 @@ export function createWorkOrder(params: {
     [...serviceNames, params.notes?.trim()].filter(Boolean).join(' · ') ||
     'Inspección general de recepción';
 
-  const assigned = MECHANICS[orders.length % MECHANICS.length];
+  const mechanicsList = getMechanics();
+  const assigned =
+    mechanicsList.length > 0
+      ? mechanicsList[orders.length % mechanicsList.length]
+      : { name: 'Sin asignar', initials: '--' };
 
   const tasks: OrderTask[] =
     params.selectedServices.length > 0

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
+import { getInventoryCategories } from '../services/storage';
 import type { InventoryCategory, InventoryPart } from '../types/workshop';
 
 interface InventoryFormModalProps {
@@ -7,26 +9,26 @@ interface InventoryFormModalProps {
   onSave: (part: Omit<InventoryPart, 'id'> & { id?: string }) => void;
 }
 
-const CATEGORIES: InventoryCategory[] = [
-  'Filtros',
-  'Frenos',
-  'Lubricantes',
-  'Suspensión',
-  'Eléctrico',
-  'Electrónica',
-];
-
 export function InventoryFormModal({
   initialPart,
   onClose,
   onSave,
 }: InventoryFormModalProps) {
+  useModalBackHandler(onClose);
+
+  const [categories] = useState<string[]>(() => {
+    const stored = getInventoryCategories();
+    if (initialPart?.category && !stored.includes(initialPart.category)) {
+      return [initialPart.category, ...stored];
+    }
+    return stored;
+  });
   const [sku, setSku] = useState(initialPart?.sku ?? '');
   const [name, setName] = useState(initialPart?.name ?? '');
   const [brand, setBrand] = useState(initialPart?.brand ?? '');
   const [shelf, setShelf] = useState(initialPart?.shelf ?? 'Estante A-01');
   const [category, setCategory] = useState<InventoryCategory>(
-    initialPart?.category ?? 'Filtros'
+    () => initialPart?.category ?? categories[0] ?? 'Filtros'
   );
   const [unitLabel, setUnitLabel] = useState(initialPart?.unitLabel ?? 'pieza');
   const [unitPrice, setUnitPrice] = useState(String(initialPart?.unitPrice ?? 25));
@@ -101,7 +103,7 @@ export function InventoryFormModal({
                 onChange={(e) => setCategory(e.target.value as InventoryCategory)}
                 className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-md text-dark-on-surface focus:outline-none focus:border-dark-primary"
               >
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>

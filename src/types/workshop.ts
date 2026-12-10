@@ -1,10 +1,6 @@
 export type OrderStage = 'recepcion' | 'diagnostico' | 'reparacion' | 'entrega';
 
-export type ServiceCategory =
-  | 'Mantenimiento'
-  | 'Mecánica General'
-  | 'Electrónica'
-  | 'Cauchos/Frenos';
+export type ServiceCategory = string;
 
 export type EngineType = 'Gasolina' | 'Diésel' | 'Híbrido' | 'Eléctrico';
 
@@ -17,13 +13,7 @@ export type DamageType =
 
 export type DiagramView = 'Vista superior' | 'Vista lateral derecha';
 
-export type InventoryCategory =
-  | 'Filtros'
-  | 'Frenos'
-  | 'Lubricantes'
-  | 'Suspensión'
-  | 'Eléctrico'
-  | 'Electrónica';
+export type InventoryCategory = string;
 
 export type PaymentMethod =
   | 'Efectivo'

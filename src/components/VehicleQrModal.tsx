@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 import type { VehicleRecord } from '../types/workshop';
 
 interface VehicleQrModalProps {
@@ -12,6 +13,8 @@ export function buildVehicleQrPayload(plate: string): string {
 }
 
 export function VehicleQrModal({ vehicle, onClose }: VehicleQrModalProps) {
+  useModalBackHandler(onClose);
+
   const [cardDataUrl, setCardDataUrl] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [isSharing, setIsSharing] = useState(false);

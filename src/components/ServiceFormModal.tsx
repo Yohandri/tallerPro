@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
+import { getServiceCategories } from '../services/storage';
 import type { ServiceCategory, ServiceItem } from '../types/workshop';
 
 interface ServiceFormModalProps {
@@ -6,13 +8,6 @@ interface ServiceFormModalProps {
   onClose: () => void;
   onSave: (service: Omit<ServiceItem, 'id'> & { id?: string }) => void;
 }
-
-const CATEGORIES: ServiceCategory[] = [
-  'Mantenimiento',
-  'Mecánica General',
-  'Electrónica',
-  'Cauchos/Frenos',
-];
 
 const ICON_OPTIONS = [
   { icon: 'oil_barrel', label: 'Aceite' },
@@ -30,9 +25,18 @@ export function ServiceFormModal({
   onClose,
   onSave,
 }: ServiceFormModalProps) {
+  useModalBackHandler(onClose);
+
+  const [categories] = useState<string[]>(() => {
+    const stored = getServiceCategories();
+    if (initialService?.category && !stored.includes(initialService.category)) {
+      return [initialService.category, ...stored];
+    }
+    return stored;
+  });
   const [name, setName] = useState(initialService?.name ?? '');
   const [category, setCategory] = useState<ServiceCategory>(
-    initialService?.category ?? 'Mantenimiento'
+    () => initialService?.category ?? categories[0] ?? 'Mantenimiento'
   );
   const [durationMinutes, setDurationMinutes] = useState(
     String(initialService?.durationMinutes ?? 45)
@@ -106,7 +110,7 @@ export function ServiceFormModal({
                 onChange={(e) => setCategory(e.target.value as ServiceCategory)}
                 className="w-full min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-md text-dark-on-surface focus:outline-none focus:border-dark-primary"
               >
-                {CATEGORIES.map((c) => (
+                {categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>

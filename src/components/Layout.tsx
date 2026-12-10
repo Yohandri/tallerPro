@@ -50,9 +50,9 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/configuracion',
-    label: 'Configuración y Tasa',
-    shortLabel: 'Tasa',
-    icon: 'currency_exchange',
+    label: 'Configuración',
+    shortLabel: 'Config.',
+    icon: 'settings',
   },
 ];
 

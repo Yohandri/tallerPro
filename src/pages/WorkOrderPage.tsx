@@ -2,17 +2,23 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DualPrice } from '../components/DualPrice';
 import { OrderWorkflowBar } from '../components/OrderWorkflowBar';
-import { MECHANICS } from '../data/mockData';
 import {
   addPartToOrder,
   assignOrderMechanic,
   getInventory,
+  getMechanics,
   getWorkOrderById,
   removePartFromOrder,
   setOrderStage,
   updateOrderTasks,
 } from '../services/storage';
-import type { InventoryPart, OrderStage, OrderTask, WorkOrder } from '../types/workshop';
+import type {
+  InventoryPart,
+  MechanicProfile,
+  OrderStage,
+  OrderTask,
+  WorkOrder,
+} from '../types/workshop';
 
 const STAGE_ORDER: OrderStage[] = ['recepcion', 'diagnostico', 'reparacion', 'entrega'];
 
@@ -35,6 +41,7 @@ export function WorkOrderPage() {
 
   const [order, setOrder] = useState<WorkOrder | undefined>(() => getWorkOrderById(ordenId));
   const [inventory, setInventory] = useState<InventoryPart[]>(() => getInventory());
+  const [mechanics] = useState<MechanicProfile[]>(() => getMechanics());
 
   // Inline add task state
   const [showAddTask, setShowAddTask] = useState(false);
@@ -256,7 +263,15 @@ export function WorkOrderPage() {
                     onChange={(e) => handleMechanicChange(e.target.value)}
                     className="w-full bg-transparent border-none font-label text-label-md text-dark-on-surface focus:outline-none p-0 cursor-pointer"
                   >
-                    {MECHANICS.map((mech) => (
+                    {!mechanics.some((m) => m.name === order.technicianName) && (
+                      <option
+                        value={order.technicianName}
+                        className="bg-dark-surface-container text-dark-on-surface"
+                      >
+                        {order.technicianName}
+                      </option>
+                    )}
+                    {mechanics.map((mech) => (
                       <option
                         key={mech.id}
                         value={mech.name}

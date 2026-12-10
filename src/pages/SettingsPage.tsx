@@ -6,7 +6,21 @@ import {
   getCurrencySettings,
   saveCurrencySettings,
 } from '../services/currency';
-import { addVehicleMake, getVehicleMakes, removeVehicleMake } from '../services/storage';
+import {
+  addInventoryCategory,
+  addMechanic,
+  addServiceCategory,
+  addVehicleMake,
+  getInventoryCategories,
+  getMechanics,
+  getServiceCategories,
+  getVehicleMakes,
+  removeInventoryCategory,
+  removeMechanic,
+  removeServiceCategory,
+  removeVehicleMake,
+} from '../services/storage';
+import type { MechanicProfile } from '../types/workshop';
 
 const PREVIEW_AMOUNTS = [25, 50, 100];
 
@@ -22,6 +36,23 @@ export function SettingsPage() {
   const [vehicleMakes, setVehicleMakes] = useState<string[]>(() => getVehicleMakes());
   const [newMakeInput, setNewMakeInput] = useState('');
   const [makeFeedback, setMakeFeedback] = useState('');
+
+  const [serviceCategories, setServiceCategories] = useState<string[]>(() =>
+    getServiceCategories()
+  );
+  const [newServiceCatInput, setNewServiceCatInput] = useState('');
+  const [serviceCatFeedback, setServiceCatFeedback] = useState('');
+
+  const [inventoryCategories, setInventoryCategories] = useState<string[]>(() =>
+    getInventoryCategories()
+  );
+  const [newInvCatInput, setNewInvCatInput] = useState('');
+  const [invCatFeedback, setInvCatFeedback] = useState('');
+
+  const [mechanics, setMechanics] = useState<MechanicProfile[]>(() => getMechanics());
+  const [newMechName, setNewMechName] = useState('');
+  const [newMechSpecialty, setNewMechSpecialty] = useState('');
+  const [mechFeedback, setMechFeedback] = useState('');
 
   const parsedRate = (() => {
     const normalized = rateInput.replace(',', '.').trim();
@@ -79,6 +110,66 @@ export function SettingsPage() {
     const updated = removeVehicleMake(make);
     setVehicleMakes(updated);
     setMakeFeedback('');
+  };
+
+  const handleAddServiceCat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newServiceCatInput.trim();
+    if (!cleaned) return;
+    if (serviceCategories.some((c) => c.toLowerCase() === cleaned.toLowerCase())) {
+      setServiceCatFeedback(`La categoría "${cleaned}" ya existe.`);
+      return;
+    }
+    setServiceCategories(addServiceCategory(cleaned));
+    setNewServiceCatInput('');
+    setServiceCatFeedback(`Categoría "${cleaned}" agregada al catálogo de servicios.`);
+  };
+
+  const handleRemoveServiceCat = (cat: string) => {
+    setServiceCategories(removeServiceCategory(cat));
+    setServiceCatFeedback('');
+  };
+
+  const handleAddInvCat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newInvCatInput.trim();
+    if (!cleaned) return;
+    if (inventoryCategories.some((c) => c.toLowerCase() === cleaned.toLowerCase())) {
+      setInvCatFeedback(`La categoría "${cleaned}" ya existe.`);
+      return;
+    }
+    setInventoryCategories(addInventoryCategory(cleaned));
+    setNewInvCatInput('');
+    setInvCatFeedback(`Categoría "${cleaned}" agregada al inventario.`);
+  };
+
+  const handleRemoveInvCat = (cat: string) => {
+    setInventoryCategories(removeInventoryCategory(cat));
+    setInvCatFeedback('');
+  };
+
+  const handleAddMechanic = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedName = newMechName.trim();
+    if (!cleanedName) return;
+    if (mechanics.some((m) => m.name.toLowerCase() === cleanedName.toLowerCase())) {
+      setMechFeedback(`El mecánico "${cleanedName}" ya está registrado.`);
+      return;
+    }
+    setMechanics(
+      addMechanic({
+        name: cleanedName,
+        specialty: newMechSpecialty.trim() || 'Mecánica General',
+      })
+    );
+    setNewMechName('');
+    setNewMechSpecialty('');
+    setMechFeedback(`Mecánico "${cleanedName}" agregado al equipo del taller.`);
+  };
+
+  const handleRemoveMechanic = (id: string) => {
+    setMechanics(removeMechanic(id));
+    setMechFeedback('');
   };
 
   const formattedUpdatedAt = updatedAt
@@ -394,6 +485,258 @@ export function SettingsPage() {
               </span>
             ))}
           </div>
+        </section>
+
+        {/* Service Categories Management Card */}
+        <section className="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                build_circle
+              </span>
+              <h2 className="font-headline text-headline-md text-dark-on-surface">
+                Categorías de servicios
+              </h2>
+            </div>
+            <span className="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+              {serviceCategories.length} categorías
+            </span>
+          </div>
+
+          <p className="font-body text-body-md text-dark-on-surface-variant">
+            Administra las categorías disponibles para organizar y filtrar los servicios del taller.
+          </p>
+
+          <form
+            onSubmit={handleAddServiceCat}
+            className="flex flex-col sm:flex-row items-stretch gap-gutter-sm"
+          >
+            <input
+              type="text"
+              value={newServiceCatInput}
+              onChange={(e) => {
+                setNewServiceCatInput(e.target.value);
+                setServiceCatFeedback('');
+              }}
+              placeholder="Ej. Latonería y Pintura, Aire Acondicionado, Lavado..."
+              aria-label="Nueva categoría de servicio"
+              className="flex-1 min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-lg text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/30"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary text-dark-on-surface font-label text-label-md transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                add
+              </span>
+              <span>Agregar categoría</span>
+            </button>
+          </form>
+
+          {serviceCatFeedback && (
+            <p className="font-label text-label-sm text-success">{serviceCatFeedback}</p>
+          )}
+
+          <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+            {serviceCategories.map((cat) => (
+              <span
+                key={cat}
+                className="inline-flex items-center gap-1.5 pl-gutter-md pr-2 py-1.5 rounded-full bg-dark-surface-container-low border border-dark-outline-variant font-label text-label-sm text-dark-on-surface"
+              >
+                <span>{cat}</span>
+                {serviceCategories.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveServiceCat(cat)}
+                    aria-label={`Eliminar categoría ${cat}`}
+                    className="inline-flex items-center justify-center w-5 h-5 rounded-full text-dark-on-surface-variant hover:text-dark-error hover:bg-dark-surface-container-high transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {/* Inventory Categories Management Card */}
+        <section className="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                inventory_2
+              </span>
+              <h2 className="font-headline text-headline-md text-dark-on-surface">
+                Categorías de inventario
+              </h2>
+            </div>
+            <span className="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+              {inventoryCategories.length} categorías
+            </span>
+          </div>
+
+          <p className="font-body text-body-md text-dark-on-surface-variant">
+            Administra las categorías disponibles para clasificar repuestos y materiales en almacén.
+          </p>
+
+          <form
+            onSubmit={handleAddInvCat}
+            className="flex flex-col sm:flex-row items-stretch gap-gutter-sm"
+          >
+            <input
+              type="text"
+              value={newInvCatInput}
+              onChange={(e) => {
+                setNewInvCatInput(e.target.value);
+                setInvCatFeedback('');
+              }}
+              placeholder="Ej. Correas, Motor, Transmisión, Químicos..."
+              aria-label="Nueva categoría de inventario"
+              className="flex-1 min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-lg text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/30"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary text-dark-on-surface font-label text-label-md transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                add
+              </span>
+              <span>Agregar categoría</span>
+            </button>
+          </form>
+
+          {invCatFeedback && (
+            <p className="font-label text-label-sm text-success">{invCatFeedback}</p>
+          )}
+
+          <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+            {inventoryCategories.map((cat) => (
+              <span
+                key={cat}
+                className="inline-flex items-center gap-1.5 pl-gutter-md pr-2 py-1.5 rounded-full bg-dark-surface-container-low border border-dark-outline-variant font-label text-label-sm text-dark-on-surface"
+              >
+                <span>{cat}</span>
+                {inventoryCategories.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveInvCat(cat)}
+                    aria-label={`Eliminar categoría ${cat}`}
+                    className="inline-flex items-center justify-center w-5 h-5 rounded-full text-dark-on-surface-variant hover:text-dark-error hover:bg-dark-surface-container-high transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {/* Mechanics Team Management Card */}
+        <section className="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                engineering
+              </span>
+              <h2 className="font-headline text-headline-md text-dark-on-surface">
+                Mecánicos del taller
+              </h2>
+            </div>
+            <span className="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+              {mechanics.length} {mechanics.length === 1 ? 'técnico' : 'técnicos'}
+            </span>
+          </div>
+
+          <p className="font-body text-body-md text-dark-on-surface-variant">
+            Administra los técnicos disponibles para asignar en las órdenes de trabajo y medir su
+            productividad en reportes.
+          </p>
+
+          <form
+            onSubmit={handleAddMechanic}
+            className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm"
+          >
+            <input
+              type="text"
+              required
+              value={newMechName}
+              onChange={(e) => {
+                setNewMechName(e.target.value);
+                setMechFeedback('');
+              }}
+              placeholder="Nombre completo (Ej. Carlos Pérez)"
+              aria-label="Nombre del mecánico"
+              className="sm:col-span-5 min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary"
+            />
+            <input
+              type="text"
+              value={newMechSpecialty}
+              onChange={(e) => {
+                setNewMechSpecialty(e.target.value);
+                setMechFeedback('');
+              }}
+              placeholder="Especialidad (Ej. Frenos y Suspensión)"
+              aria-label="Especialidad del mecánico"
+              className="sm:col-span-4 min-h-12 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary"
+            />
+            <button
+              type="submit"
+              className="sm:col-span-3 inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary text-dark-on-surface font-label text-label-md transition-colors"
+            >
+              <span className="material-symbols-outlined text-accent" aria-hidden="true">
+                person_add
+              </span>
+              <span>Agregar</span>
+            </button>
+          </form>
+
+          {mechFeedback && (
+            <p className="font-label text-label-sm text-success">{mechFeedback}</p>
+          )}
+
+          {mechanics.length === 0 ? (
+            <div className="rounded-md bg-dark-surface-container-low border border-dashed border-dark-outline-variant p-gutter-md font-body text-body-md text-dark-on-surface-variant">
+              Aún no hay mecánicos registrados. Agrega tu primer técnico arriba para poder
+              asignarlo en las órdenes de trabajo.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-gutter-xs">
+              {mechanics.map((mech) => (
+                <div
+                  key={mech.id}
+                  className="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-sm flex items-center justify-between gap-gutter-sm"
+                >
+                  <div className="flex items-center gap-gutter-sm min-w-0">
+                    <span className="w-9 h-9 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center font-title text-label-sm text-accent shrink-0">
+                      {mech.initials}
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-label text-label-md text-dark-on-surface truncate">
+                        {mech.name}
+                      </span>
+                      <span className="font-label text-label-sm text-dark-on-surface-variant truncate">
+                        {mech.specialty}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMechanic(mech.id)}
+                    aria-label={`Eliminar mecánico ${mech.name}`}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error transition-colors shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      delete
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </div>

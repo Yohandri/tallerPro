@@ -2,23 +2,23 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DualPrice } from '../components/DualPrice';
 import { ServiceFormModal } from '../components/ServiceFormModal';
-import { getServices, toggleServiceActive, upsertService } from '../services/storage';
+import {
+  getServiceCategories,
+  getServices,
+  toggleServiceActive,
+  upsertService,
+} from '../services/storage';
 import type { ServiceCategory, ServiceItem } from '../types/workshop';
-
-const CATEGORY_FILTERS: Array<'all' | ServiceCategory> = [
-  'all',
-  'Mantenimiento',
-  'Mecánica General',
-  'Electrónica',
-  'Cauchos/Frenos',
-];
 
 export function ServicesCatalogPage() {
   const [services, setServices] = useState<ServiceItem[]>(() => getServices());
+  const [categories] = useState<string[]>(() => getServiceCategories());
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ServiceCategory>('all');
   const [editingService, setEditingService] = useState<ServiceItem | null>(null);
   const [showModal, setShowModal] = useState(false);
+
+  const categoryFilters = useMemo(() => ['all', ...categories], [categories]);
 
   const filteredServices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -114,7 +114,7 @@ export function ServicesCatalogPage() {
           </form>
 
           <div className="flex flex-wrap items-center gap-gutter-xs" role="tablist">
-            {CATEGORY_FILTERS.map((cat) => {
+            {categoryFilters.map((cat) => {
               const selected = categoryFilter === cat;
               return (
                 <button

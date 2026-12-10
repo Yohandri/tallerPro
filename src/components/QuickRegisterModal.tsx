@@ -1,7 +1,43 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 import { getVehicleMakes } from '../services/storage';
 import type { EngineType, ServiceItem, VehicleRecord } from '../types/workshop';
 import { DualPrice } from './DualPrice';
+
+const DRAFT_KEY = 'tallerpro_quick_register_draft_v1';
+
+interface QuickRegisterDraft {
+  ownerName: string;
+  ownerPhone: string;
+  ownerEmail: string;
+  plate: string;
+  mileage: string;
+  make: string;
+  model: string;
+  year: string;
+  color: string;
+  engineType: EngineType;
+  selectedServiceIds: string[];
+  notes: string;
+}
+
+function loadDraft(): Partial<QuickRegisterDraft> {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Partial<QuickRegisterDraft>;
+  } catch {
+    return {};
+  }
+}
+
+function clearDraft(): void {
+  try {
+    window.localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface QuickRegisterModalProps {
   initialPlate?: string;
@@ -22,30 +58,134 @@ export function QuickRegisterModal({
   onClose,
   onSubmit,
 }: QuickRegisterModalProps) {
+  useModalBackHandler(onClose);
+
   const [makes] = useState<string[]>(() => getVehicleMakes());
-  const [ownerName, setOwnerName] = useState('');
-  const [ownerPhone, setOwnerPhone] = useState('');
-  const [ownerEmail, setOwnerEmail] = useState('');
+  const [initialDraft] = useState<Partial<QuickRegisterDraft>>(() => loadDraft());
+
+  const [ownerName, setOwnerName] = useState(() => initialDraft.ownerName ?? '');
+  const [ownerPhone, setOwnerPhone] = useState(() => initialDraft.ownerPhone ?? '');
+  const [ownerEmail, setOwnerEmail] = useState(() => initialDraft.ownerEmail ?? '');
   const [waVerified, setWaVerified] = useState(false);
 
-  const [plate, setPlate] = useState(initialPlate.toUpperCase());
-  const [mileage, setMileage] = useState('');
-  const [make, setMake] = useState(() => makes[0] ?? 'Toyota');
-  const [model, setModel] = useState('');
-  const [year, setYear] = useState(String(new Date().getFullYear()));
-  const [color, setColor] = useState('');
-  const [engineType, setEngineType] = useState<EngineType>('Gasolina');
-
-  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(() =>
-    activeServices.slice(0, 1).map((s) => s.id)
+  const [plate, setPlate] = useState(
+    () => (initialPlate ? initialPlate.toUpperCase() : initialDraft.plate ?? '')
   );
-  const [notes, setNotes] = useState('');
+  const [mileage, setMileage] = useState(() => initialDraft.mileage ?? '');
+  const [make, setMake] = useState(() =>
+    initialDraft.make && makes.includes(initialDraft.make)
+      ? initialDraft.make
+      : makes[0] ?? 'Toyota'
+  );
+  const [model, setModel] = useState(() => initialDraft.model ?? '');
+  const [year, setYear] = useState(() => initialDraft.year ?? String(new Date().getFullYear()));
+  const [color, setColor] = useState(() => initialDraft.color ?? '');
+  const [engineType, setEngineType] = useState<EngineType>(
+    () => initialDraft.engineType ?? 'Gasolina'
+  );
+
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(() => {
+    const activeIds = new Set(activeServices.map((s) => s.id));
+    if (Array.isArray(initialDraft.selectedServiceIds)) {
+      return initialDraft.selectedServiceIds.filter((id) => activeIds.has(id));
+    }
+    return activeServices.slice(0, 1).map((s) => s.id);
+  });
+  const [notes, setNotes] = useState(() => initialDraft.notes ?? '');
   const [error, setError] = useState('');
+
+  // Auto-save draft to localStorage as the user types
+  useEffect(() => {
+    const draft: QuickRegisterDraft = {
+      ownerName,
+      ownerPhone,
+      ownerEmail,
+      plate,
+      mileage,
+      make,
+      model,
+      year,
+      color,
+      engineType,
+      selectedServiceIds,
+      notes,
+    };
+    try {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    ownerName,
+    ownerPhone,
+    ownerEmail,
+    plate,
+    mileage,
+    make,
+    model,
+    year,
+    color,
+    engineType,
+    selectedServiceIds,
+    notes,
+  ]);
+
+  const hasDraftData = Boolean(
+    ownerName.trim() ||
+      ownerPhone.trim() ||
+      ownerEmail.trim() ||
+      plate.trim() ||
+      mileage.trim() ||
+      model.trim() ||
+      color.trim() ||
+      notes.trim()
+  );
+
+  const handleResetDraft = () => {
+    clearDraft();
+    setOwnerName('');
+    setOwnerPhone('');
+    setOwnerEmail('');
+    setWaVerified(false);
+    setPlate(initialPlate.toUpperCase());
+    setMileage('');
+    setMake(makes[0] ?? 'Toyota');
+    setModel('');
+    setYear(String(new Date().getFullYear()));
+    setColor('');
+    setEngineType('Gasolina');
+    setSelectedServiceIds(activeServices.slice(0, 1).map((s) => s.id));
+    setNotes('');
+    setError('');
+  };
 
   const toggleService = (id: string) => {
     setSelectedServiceIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  };
+
+  const handleVerifyWhatsApp = () => {
+    const rawDigits = ownerPhone.replace(/\D/g, '');
+    if (rawDigits.length < 10) {
+      setError('Ingresa un número de teléfono válido (mínimo 10 dígitos) para verificar WhatsApp.');
+      return;
+    }
+
+    // Normalize Venezuelan local mobile format (e.g. 04141234567 -> 584141234567)
+    const normalizedDigits =
+      rawDigits.length === 11 && rawDigits.startsWith('04')
+        ? `58${rawDigits.slice(1)}`
+        : rawDigits;
+
+    const greeting = ownerName.trim()
+      ? `Hola ${ownerName.trim()}, confirmamos su contacto en TallerPro para el seguimiento de su vehículo.`
+      : 'Hola, confirmamos su número de WhatsApp para el seguimiento de su vehículo en TallerPro.';
+
+    const waUrl = `https://wa.me/${normalizedDigits}?text=${encodeURIComponent(greeting)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    setError('');
+    setWaVerified(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -61,6 +201,7 @@ export function QuickRegisterModal({
         ? Math.round(parsedYear)
         : new Date().getFullYear();
 
+    clearDraft();
     onSubmit({
       vehicle: {
         plate: plate.trim().toUpperCase(),
@@ -95,19 +236,35 @@ export function QuickRegisterModal({
               Registro de vehículo nuevo
             </h2>
             <span className="font-label text-label-sm text-dark-on-surface-variant">
-              Alta rápida y recepción inicial
+              {hasDraftData
+                ? 'Borrador guardado automáticamente en caché'
+                : 'Alta rápida y recepción inicial'}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar formulario"
-            className="inline-flex items-center justify-center w-11 h-11 rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface hover:border-dark-primary transition-colors duration-state-change"
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              close
-            </span>
-          </button>
+          <div className="flex items-center gap-gutter-xs">
+            {hasDraftData && (
+              <button
+                type="button"
+                onClick={handleResetDraft}
+                className="inline-flex items-center gap-1 min-h-10 px-gutter-sm rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error font-label text-label-sm transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  delete_sweep
+                </span>
+                <span className="hidden sm:inline">Limpiar</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar formulario"
+              className="inline-flex items-center justify-center w-11 h-11 rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface hover:border-dark-primary transition-colors duration-state-change"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">
+                close
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Form Body */}
@@ -157,12 +314,13 @@ export function QuickRegisterModal({
                         setOwnerPhone(e.target.value);
                         setWaVerified(false);
                       }}
-                      placeholder="+52 55 1234 5678"
+                      placeholder="+58 414 123 4567"
                       className="flex-1 min-w-0 min-h-14 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-mono text-mono-md text-dark-on-surface placeholder:text-dark-outline tabular-nums focus:outline-none focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/30"
                     />
                     <button
                       type="button"
-                      onClick={() => setWaVerified(true)}
+                      onClick={handleVerifyWhatsApp}
+                      title="Abrir chat en WhatsApp para verificar número"
                       className={`inline-flex items-center justify-center gap-gutter-xs min-h-14 px-gutter-md rounded-md border font-label text-label-md transition-colors duration-state-change shrink-0 ${
                         waVerified
                           ? 'bg-success/15 border-success text-success'
@@ -172,7 +330,7 @@ export function QuickRegisterModal({
                       <span className="material-symbols-outlined text-success" aria-hidden="true">
                         {waVerified ? 'verified' : 'chat'}
                       </span>
-                      <span>{waVerified ? 'OK' : 'Verificar'}</span>
+                      <span>{waVerified ? 'OK' : 'WhatsApp'}</span>
                     </button>
                   </div>
                 </div>
@@ -186,7 +344,7 @@ export function QuickRegisterModal({
                     type="email"
                     value={ownerEmail}
                     onChange={(e) => setOwnerEmail(e.target.value)}
-                    placeholder="cliente@correo.mx"
+                    placeholder="cliente@correo.com"
                     className="w-full min-h-14 rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md font-body text-body-lg text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/30"
                   />
                 </div>
