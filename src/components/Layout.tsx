@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { hasActiveVesRate, useCurrencySettings } from '../services/currency';
 import type { LocalUser } from '../types/auth';
 import { BrandLogo } from './BrandLogo';
@@ -57,9 +57,14 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
 ];
 
 export function Layout({ currentUser, onLogout }: LayoutProps) {
+  const { pathname } = useLocation();
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const currency = useCurrencySettings();
   const hasRate = hasActiveVesRate(currency) && currency.exchangeRate !== null;
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0 });
+  }, [pathname]);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);

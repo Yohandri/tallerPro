@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DualPrice } from '../components/DualPrice';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { QuickRegisterModal } from '../components/QuickRegisterModal';
@@ -9,19 +9,30 @@ import {
   createWorkOrder,
   getActiveServices,
   getVehicles,
+  getWorkOrders,
   normalizePlate,
   registerVehicle,
   searchVehicles,
   updateVehicleMileage,
 } from '../services/storage';
-import type { ServiceItem, VehicleRecord } from '../types/workshop';
+import type { OrderStage, ServiceItem, VehicleRecord } from '../types/workshop';
+
+const STAGE_LABELS: Record<OrderStage, string> = {
+  recepcion: 'En Recepción',
+  diagnostico: 'En Diagnóstico',
+  reparacion: 'En Reparación',
+  entrega: 'Listo para Entrega',
+};
 
 export function ReceptionPage() {
+  const navigate = useNavigate();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get('placa') ?? (IS_MOCK_ENABLED ? 'ABC-482-M' : '');
 
   const [query, setQuery] = useState(initialQuery);
   const [vehicles, setVehicles] = useState<VehicleRecord[]>(() => getVehicles());
+  const [activeOrders] = useState(() => getWorkOrders());
   const [activeServices, setActiveServices] = useState<ServiceItem[]>(() => getActiveServices());
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [recordLoaded, setRecordLoaded] = useState<boolean>(Boolean(searchParams.get('placa')));
@@ -33,10 +44,6 @@ export function ReceptionPage() {
   const [currentMileage, setCurrentMileage] = useState('');
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [receptionNotes, setReceptionNotes] = useState('');
-  const [createdOrderBanner, setCreatedOrderBanner] = useState<{
-    orderId: string;
-    message: string;
-  } | null>(null);
 
   // Keep active services in sync whenever user returns from Services Catalog
   useEffect(() => {
@@ -59,6 +66,15 @@ export function ReceptionPage() {
     return matches[0] ?? null;
   }, [matches, selectedVehicleId, vehicles]);
 
+  const existingOpenOrder = useMemo(() => {
+    if (!activeMatch) return null;
+    return (
+      activeOrders.find(
+        (o) => o.vehicleId === activeMatch.id || o.plate === activeMatch.plate
+      ) ?? null
+    );
+  }, [activeMatch, activeOrders]);
+
   // Auto-populate current mileage when matched vehicle changes
   useEffect(() => {
     if (activeMatch) {
@@ -75,10 +91,20 @@ export function ReceptionPage() {
   const handleQueryChange = (value: string) => {
     setQuery(value);
     setSelectedVehicleId(null);
-    setCreatedOrderBanner(null);
     if (!value.trim()) {
       setRecordLoaded(false);
+      setSearchParams({});
     }
+  };
+
+  const handleResetSearch = () => {
+    setQuery('');
+    setSelectedVehicleId(null);
+    setRecordLoaded(false);
+    setSelectedServiceIds([]);
+    setReceptionNotes('');
+    setSearchParams({});
+    window.setTimeout(() => searchInputRef.current?.focus(), 0);
   };
 
   const handleQuickScan = () => {
@@ -89,7 +115,6 @@ export function ReceptionPage() {
     const normalized = normalizePlate(scannedPlate);
     setShowQrScanner(false);
     setQuery(normalized);
-    setCreatedOrderBanner(null);
     setSearchParams({ placa: normalized });
 
     const found = searchVehicles(normalized);
@@ -106,7 +131,7 @@ export function ReceptionPage() {
     setQuery(vehicle.plate);
     setSelectedVehicleId(vehicle.id);
     setRecordLoaded(true);
-    setCreatedOrderBanner(null);
+    setSearchParams({ placa: vehicle.plate });
   };
 
   const toggleService = (serviceId: string) => {
@@ -134,12 +159,9 @@ export function ReceptionPage() {
       notes: receptionNotes,
     });
 
-    setCreatedOrderBanner({
-      orderId: created.id,
-      message: `Orden #${created.orderNumber} creada para ${updatedVehicle.plate} y enviada al Dashboard Operativo.`,
+    navigate(`/inspeccion/${created.id}`, {
+      state: { justCreated: true },
     });
-    setSelectedServiceIds([]);
-    setReceptionNotes('');
   };
 
   const handleQuickRegisterSubmit = (payload: {
@@ -161,12 +183,8 @@ export function ReceptionPage() {
     });
 
     setShowQuickRegister(false);
-    setQuery(newVehicle.plate);
-    setSelectedVehicleId(newVehicle.id);
-    setRecordLoaded(true);
-    setCreatedOrderBanner({
-      orderId: created.id,
-      message: `Vehículo ${newVehicle.plate} registrado y orden #${created.orderNumber} iniciada en Recepción.`,
+    navigate(`/inspeccion/${created.id}`, {
+      state: { justCreated: true },
     });
   };
 
@@ -205,6 +223,7 @@ export function ReceptionPage() {
                 search
               </span>
               <input
+                ref={searchInputRef}
                 type="search"
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
@@ -266,38 +285,42 @@ export function ReceptionPage() {
           )}
         </section>
 
-        {/* Success Confirmation Banner */}
-        {createdOrderBanner && (
+        {/* Active Order Warning Banner (prevents duplicate orders) */}
+        {activeMatch && existingOpenOrder && (
           <div
             role="status"
-            className="rounded-md bg-success/15 border border-success p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+            className="rounded-lg bg-warning/15 border border-warning p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"
           >
-            <div className="flex items-center gap-gutter-sm">
-              <span className="material-symbols-outlined text-success shrink-0" aria-hidden="true">
-                check_circle
+            <div className="flex items-start gap-gutter-sm">
+              <span className="material-symbols-outlined text-warning shrink-0 mt-0.5" aria-hidden="true">
+                garage
               </span>
-              <span className="font-label text-label-md text-dark-on-surface">
-                {createdOrderBanner.message}
-              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-label text-label-md text-dark-on-surface">
+                  Este vehículo ya está en el taller (#{existingOpenOrder.orderNumber})
+                </span>
+                <span className="font-body text-body-md text-dark-on-surface-variant">
+                  Estado actual:{' '}
+                  <strong className="text-warning">{STAGE_LABELS[existingOpenOrder.stage]}</strong>{' '}
+                  · {existingOpenOrder.summary}
+                </span>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-gutter-xs">
+            <div className="flex flex-wrap items-center gap-gutter-xs shrink-0">
               <Link
-                to={`/inspeccion/${createdOrderBanner.orderId}`}
-                className="inline-flex items-center gap-1 px-gutter-md py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-sm"
+                to={`/orden/${existingOpenOrder.id}`}
+                className="inline-flex items-center gap-1 min-h-10 px-gutter-md rounded bg-dark-primary text-dark-on-primary font-label text-label-sm hover:bg-accent/90 transition-colors"
               >
-                <span>Inspección visual</span>
+                <span>Abrir orden activa</span>
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  car_crash
+                  arrow_forward
                 </span>
               </Link>
               <Link
-                to={`/orden/${createdOrderBanner.orderId}`}
-                className="inline-flex items-center gap-1 px-gutter-md py-2 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary font-label text-label-sm text-dark-on-surface"
+                to={`/inspeccion/${existingOpenOrder.id}`}
+                className="inline-flex items-center gap-1 min-h-10 px-gutter-sm rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary font-label text-label-sm text-dark-on-surface transition-colors"
               >
-                <span>Abrir Orden</span>
-                <span className="material-symbols-outlined text-[16px] text-accent" aria-hidden="true">
-                  arrow_forward
-                </span>
+                <span>Inspección</span>
               </Link>
             </div>
           </div>
@@ -322,17 +345,29 @@ export function ReceptionPage() {
                 </div>
 
                 <div className="md:col-span-7 flex flex-col gap-gutter-md">
-                  {/* Plate & Match Status */}
+                  {/* Plate & Match Status + Switch Vehicle */}
                   <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                     <span className="font-mono text-mono-lg tabular-nums px-gutter-md py-gutter-xs rounded-sm bg-dark-surface-container-highest text-dark-on-surface border border-dark-outline-variant">
                       {activeMatch.plate}
                     </span>
-                    <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant">
-                      <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
-                      <span className="font-label text-label-sm text-dark-on-surface-variant">
-                        Vehículo registrado
+                    <div className="flex items-center gap-gutter-xs">
+                      <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant">
+                        <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
+                        <span className="font-label text-label-sm text-dark-on-surface-variant">
+                          Registrado
+                        </span>
                       </span>
-                    </span>
+                      <button
+                        type="button"
+                        onClick={handleResetSearch}
+                        className="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                          search
+                        </span>
+                        <span>Otro vehículo</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Brand, Model & Year */}

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { OrderWorkflowBar } from '../components/OrderWorkflowBar';
 import { getWorkOrderById, saveOrderDamages } from '../services/storage';
 import type { DamageMarker, DamageType, DiagramView } from '../types/workshop';
@@ -59,6 +59,7 @@ function detectZone(view: DiagramView, xPercent: number, yPercent: number): stri
 export function InspectionPage() {
   const { ordenId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const initialOrder = useMemo(() => getWorkOrderById(ordenId), [ordenId]);
@@ -69,6 +70,9 @@ export function InspectionPage() {
     () => initialOrder?.damages[0]?.id ?? null
   );
   const [savedToast, setSavedToast] = useState(false);
+  const [showCreatedBanner, setShowCreatedBanner] = useState<boolean>(() =>
+    Boolean((location.state as { justCreated?: boolean } | null)?.justCreated)
+  );
 
   if (!initialOrder) {
     return (
@@ -207,6 +211,38 @@ export function InspectionPage() {
 
       {/* Main Inspection Workspace */}
       <main className="flex-1 w-full max-w-3xl mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-xl">
+        {showCreatedBanner && (
+          <div
+            role="status"
+            className="rounded-lg bg-success/15 border border-success p-gutter-md flex items-start justify-between gap-gutter-sm"
+          >
+            <div className="flex items-start gap-gutter-sm">
+              <span className="material-symbols-outlined text-success shrink-0 mt-0.5" aria-hidden="true">
+                check_circle
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-label text-label-md text-dark-on-surface">
+                  Orden #{initialOrder.orderNumber} creada correctamente
+                </span>
+                <span className="font-body text-body-md text-dark-on-surface-variant">
+                  Paso 1 de 4: Marca daños visuales si existen, o toca{' '}
+                  <strong className="text-dark-on-surface">Guardar inspección y continuar</strong>{' '}
+                  para ir directo a la Orden Activa.
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCreatedBanner(false)}
+              aria-label="Cerrar aviso"
+              className="inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-surface-variant hover:text-dark-on-surface shrink-0"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                close
+              </span>
+            </button>
+          </div>
+        )}
         {/* BLOQUE 1: Diagrama interactivo del vehículo (Superior y Lateral) */}
         <section aria-labelledby="diagram-heading" className="flex flex-col gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
